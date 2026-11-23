@@ -45,6 +45,24 @@ TEST(FieldText, APressOpensItAndSelectsItsNode) {
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&h.constant()});
 }
 
+TEST(FieldText, APressPastItsTextOpensIt) {
+  Harness h;
+  auto location = h.constant().location();
+  location.width = 12;  // room beyond the short text
+  h.constant().setLocation(location);
+  const QRectF placed = h.field().shape().boundingRect();
+
+  h.click(h.aimAt(h.field().mapToScene(placed.right() - 1, placed.center().y())));
+
+  EXPECT_TRUE(h.field().hasFocus());
+}
+
+TEST(FieldText, ItsBoundsArePlacedRect) {
+  Harness h;
+
+  EXPECT_EQ(h.field().boundingRect(), h.field().shape().boundingRect());
+}
+
 TEST(FieldText, EnterCommitsOneUndoableEdit) {
   Harness h;
   const fluir::pt::ParseTree before = h.tree();

@@ -58,6 +58,7 @@ namespace fluir::editor {
       Color callNode{0xD4, 0xAC, 0x0A, 255};
       Color headerBackground{44, 49, 60, 255};
       Color commentNode{0x62, 0x62, 0x62, 255};
+      Color textOverlay{0, 0, 0, 128};
     };
 
     struct Window {

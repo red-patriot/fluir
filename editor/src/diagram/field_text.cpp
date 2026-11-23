@@ -42,16 +42,17 @@ namespace fluir::editor::diagram {
 
   QPainterPath FieldText::shape() const {
     QPainterPath path;
-    path.addRect(QRectF(QPointF{}, size_));
+    path.addRect(boundingRect());
     return path;
   }
 
   void FieldText::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) {
+    painter->fillRect(boundingRect(), style::color(ctx_.theme.textOverlay));
     QGraphicsTextItem::paint(painter, option, widget);
     if (!valid_) {
       painter->setPen(QPen(style::color(ctx_.theme.error), 0));
       painter->setBrush(Qt::NoBrush);
-      painter->drawRect(QRectF(QPointF{}, size_));
+      painter->drawRect(boundingRect());
     }
   }
 

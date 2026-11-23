@@ -25,7 +25,7 @@ namespace fluir::editor::diagram {
     void refresh() override;
     void place(const Rect& rect) override;
 
-    /** The placed rect: text past it is clipped and not hittable. */
+    QRectF boundingRect() const override { return {QPointF{}, size_}; }
     QPainterPath shape() const override;
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 

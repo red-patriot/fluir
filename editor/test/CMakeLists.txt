@@ -39,6 +39,8 @@ set(FLUIR_EDITOR_DIAGRAM_TEST_SOURCES
     diagram/toggle.test.cpp
 )
 
+set(FLUIR_EDITOR_DOCUMENT_TEST_SOURCES document/tree_path.test.cpp)
+
 set(FLUIR_EDITOR_SCENE_TEST_SOURCES scene/completion_popup.test.cpp
                                     scene/graph_view.test.cpp
 )
@@ -68,6 +70,7 @@ target_sources(
             ${FLUIR_EDITOR_COMMANDS_TEST_SOURCES}
             ${FLUIR_EDITOR_CORE_TEST_SOURCES}
             ${FLUIR_EDITOR_DIAGRAM_TEST_SOURCES}
+            ${FLUIR_EDITOR_DOCUMENT_TEST_SOURCES}
             ${FLUIR_EDITOR_SCENE_TEST_SOURCES}
             ${FLUIR_EDITOR_VIEW_TEST_SOURCES}
             main.cpp

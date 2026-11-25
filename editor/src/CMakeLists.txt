@@ -51,6 +51,8 @@ set(FLUIR_EDITOR_CORE_SOURCES
 )
 
 # Q_OBJECT headers are listed so AUTOMOC finds them outside src/.
+set(FLUIR_EDITOR_DOCUMENT_SOURCES "document/tree_path.cpp")
+
 set(FLUIR_EDITOR_APP_SOURCES
     "app/main_window.cpp"
     "app/main_window.ui"
@@ -130,6 +132,7 @@ target_sources(
     PRIVATE ${FLUIR_EDITOR_COMMANDS_SOURCES}
             ${FLUIR_EDITOR_CORE_SOURCES}
             ${FLUIR_EDITOR_DIAGRAM_SOURCES}
+            ${FLUIR_EDITOR_DOCUMENT_SOURCES}
             ${FLUIR_EDITOR_VIEW_SOURCES}
             ${FLUIR_EDITOR_APP_SOURCES}
             ${FLUIR_EDITOR_SCENE_SOURCES}

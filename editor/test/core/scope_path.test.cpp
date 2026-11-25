@@ -70,3 +70,14 @@ TEST(ScopePath, APathThatNamesNoBodyNamesNothing) {
   EXPECT_EQ(blockAt(tree, {1, 9, THEN_BRANCH_ID}), nullptr);                     // no such conditional
   EXPECT_EQ(blockAt(tree, {1, 2, ELSE_BRANCH_ID, 3, THEN_BRANCH_ID}), nullptr);  // 3 is in the other branch
 }
+
+TEST(ScopePath, MutableTreeGivesAMutableBlock) {
+  pt::ParseTree tree = nested();
+  pt::Block* body = blockAt(tree, {1});
+  ASSERT_NE(body, nullptr);
+
+  body->nodes.emplace(9, pt::Comment{.id = 9, .location = {}, .text = "added"});
+
+  EXPECT_TRUE(std::get<pt::FunctionDecl>(tree.declarations.at(1)).body.nodes.contains(9));
+  EXPECT_EQ(blockAt(tree, {1, 99}), nullptr);
+}

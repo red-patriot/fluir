@@ -16,6 +16,8 @@ namespace fluir::editor::diagram {
     const pt::Binary& data() const { return data_; }
     fluir::ID id() const override { return data_.id; }
     const FlowGraphLocation& location() const override { return data_.location; }
+    /** Displays the given data. */
+    void show(const pt::Binary& data);
     Limits<Vec2i> sizeLimits() const override;
     std::string text(Field field) const override;
     bool accepts(Field field, std::string_view text) const override;

@@ -18,6 +18,12 @@ namespace fluir::editor::diagram {
     init(draw::resizePart(data_));
   }
 
+  void Comment::show(const pt::Comment& data) {
+    prepareGeometryChange();
+    data_ = data;
+    redisplay();
+  }
+
   Limits<Vec2i> Comment::sizeLimits() const { return draw::sizeLimits(data_); }
 
   void Comment::arrange() {

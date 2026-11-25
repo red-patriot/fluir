@@ -21,6 +21,12 @@ namespace fluir::editor::diagram {
     init(draw::resizePart(data_));
   }
 
+  void Binary::show(const pt::Binary& data) {
+    prepareGeometryChange();
+    data_ = data;
+    redisplay();
+  }
+
   Limits<Vec2i> Binary::sizeLimits() const { return draw::sizeLimits(data_); }
 
   void Binary::arrange() {

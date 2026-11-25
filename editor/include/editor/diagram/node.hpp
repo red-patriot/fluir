@@ -67,6 +67,8 @@ namespace fluir::editor::diagram {
 
     /** Places this node and adds its grips. Call once from the kind's constructor, after its location is set. */
     void init(std::optional<ResizeAxes> axes);
+    /** Replaces this node from its data to redraw it. */
+    void redisplay();
     /** This node's rect in its own coordinates. */
     Rect frame() const;
     /** Adds a part under `parent` for each of `labels`, in `parent`'s coordinates, keyed by `key` (default: as

@@ -20,6 +20,12 @@ namespace fluir::editor::diagram {
     init(draw::resizePart(data_));
   }
 
+  void Call::show(const pt::Call& data) {
+    prepareGeometryChange();
+    data_ = data;
+    redisplay();
+  }
+
   Limits<Vec2i> Call::sizeLimits() const { return draw::sizeLimits(data_); }
 
   void Call::arrange() {

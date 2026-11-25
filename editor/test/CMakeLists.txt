@@ -36,6 +36,7 @@ set(FLUIR_EDITOR_DIAGRAM_TEST_SOURCES
     diagram/scope.test.cpp
     diagram/selection.test.cpp
     diagram/selection_outline.test.cpp
+    diagram/show.test.cpp
     diagram/toggle.test.cpp
 )
 

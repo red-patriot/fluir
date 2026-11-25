@@ -35,6 +35,15 @@ namespace fluir::editor::diagram {
     arrange();
   }
 
+  void FluirNode::redisplay() {
+    place();
+    arrange();
+    for (FieldPart* part : fieldParts()) {
+      part->refresh();
+    }
+    update();
+  }
+
   void FluirNode::selectAlone() {
     scene()->clearSelection();
     setSelected(true);

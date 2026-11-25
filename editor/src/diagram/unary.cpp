@@ -21,6 +21,12 @@ namespace fluir::editor::diagram {
     init(draw::resizePart(data_));
   }
 
+  void Unary::show(const pt::Unary& data) {
+    prepareGeometryChange();
+    data_ = data;
+    redisplay();
+  }
+
   Limits<Vec2i> Unary::sizeLimits() const { return draw::sizeLimits(data_); }
 
   void Unary::arrange() {

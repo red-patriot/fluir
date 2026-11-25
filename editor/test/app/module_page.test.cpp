@@ -1,5 +1,6 @@
 #include "editor/app/module_page.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <optional>
 #include <QAction>
@@ -15,7 +16,10 @@
 #include <gtest/gtest.h>
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
+#include "editor/commands/delete_node.hpp"
 #include "editor/core/editor_context.hpp"
+#include "editor/diagram/export.hpp"
+#include "editor/diagram/node.hpp"
 #include "editor/scene/graph_view.hpp"
 #include "editor/scene/module_scene.hpp"
 #include "fixture_loader.hpp"
@@ -47,6 +51,10 @@ namespace {
     void redo() override { ++*runs; }
     void undo() override { --*runs; }
   };
+
+  fluir::editor::ModuleScene* sceneOf(const ModulePage& page) {
+    return dynamic_cast<fluir::editor::ModuleScene*>(page.findChild<fluir::editor::GraphView*>()->scene());
+  }
 
   struct Harness {
     fluir::editor::EditorContext ctx;
@@ -125,9 +133,55 @@ TEST(ModulePage, OwnsItsScene) {
 TEST(ModulePage, ItsSceneEditsGoOnItsStack) {
   Harness h(kIntConstants);
 
-  auto* scene = h.page.findChild<fluir::editor::ModuleScene*>();
+  auto* scene = sceneOf(h.page);
   ASSERT_NE(scene, nullptr);
   EXPECT_EQ(&scene->undoStack(), &h.page.undoStack());
+}
+
+// TODO: Refactor harness later
+TEST(ModulePage, DocumentHoldsTheLoadedTree) {
+  Harness h(kIntConstants);
+
+  EXPECT_EQ(h.page.document().tree(), load(kIntConstants));
+}
+
+TEST(ModulePage, SceneReadsTheDocumentTree) {
+  Harness h(kIntConstants);
+
+  auto* scene = sceneOf(h.page);
+  ASSERT_NE(scene, nullptr);
+  EXPECT_EQ(&scene->tree(), &h.page.document().tree());
+}
+
+TEST(ModulePage, ALegacyEditUpdatesTheDocument) {
+  Harness h(kIntConstants);
+  auto* scene = sceneOf(h.page);
+  ASSERT_NE(scene, nullptr);
+  const auto loaded = load(kIntConstants);
+  const auto items = scene->items();
+  const auto it = std::ranges::find_if(
+    items, [](const QGraphicsItem* i) { return dynamic_cast<const fluir::editor::diagram::FluirNode*>(i); });
+  ASSERT_NE(it, items.end());
+
+  h.page.undoStack().push(new fluir::editor::DeleteNode(*dynamic_cast<fluir::editor::diagram::FluirNode*>(*it)));
+
+  EXPECT_EQ(h.page.document().tree(), fluir::editor::diagram::exportTree(*scene));
+  EXPECT_NE(h.page.document().tree(), loaded);
+}
+
+TEST(ModulePage, UndoingALegacyEditRestoresTheDocument) {
+  Harness h(kIntConstants);
+  auto* scene = sceneOf(h.page);
+  ASSERT_NE(scene, nullptr);
+  const auto items = scene->items();
+  const auto it = std::ranges::find_if(
+    items, [](const QGraphicsItem* i) { return dynamic_cast<const fluir::editor::diagram::FluirNode*>(i); });
+  ASSERT_NE(it, items.end());
+  h.page.undoStack().push(new fluir::editor::DeleteNode(*dynamic_cast<fluir::editor::diagram::FluirNode*>(*it)));
+
+  h.page.undoStack().undo();
+
+  EXPECT_EQ(h.page.document().tree(), load(kIntConstants));
 }
 
 TEST(ModulePage, AnInvalidDiagramThrows) {

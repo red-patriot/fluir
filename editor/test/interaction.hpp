@@ -63,7 +63,9 @@ namespace testutil {
     const fluir::editor::EditorContext& ctx() const { return ctx_; }
     double unit() const { return ctx_.layout.unitPx; }
     fluir::editor::GraphView& view() { return *page_.findChild<fluir::editor::GraphView*>(); }
-    fluir::editor::ModuleScene& scene() { return *page_.findChild<fluir::editor::ModuleScene*>(); }
+    fluir::editor::ModuleScene& scene() {
+      return *static_cast<fluir::editor::ModuleScene*>(page_.findChild<fluir::editor::GraphView*>()->scene());
+    }
     QUndoStack& stack() { return page_.undoStack(); }
     fluir::pt::ParseTree tree() { return fluir::editor::diagram::exportTree(scene()); }
 

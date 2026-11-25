@@ -22,9 +22,9 @@ namespace {
 
   struct Harness {
     fluir::editor::EditorContext ctx;
-    QUndoStack stack;
+    fluir::editor::ModuleDocument doc{fluir::pt::ParseTree{}};
     fluir::editor::Intelligence intelligence;
-    fluir::editor::ModuleScene scene{ctx, stack, intelligence};
+    fluir::editor::ModuleScene scene{ctx, doc, intelligence};
   };
 
   fluir::pt::ParseTree load(const fs::path& fixture) {

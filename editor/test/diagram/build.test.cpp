@@ -38,9 +38,9 @@ namespace {
 
   struct Built {
     fluir::editor::EditorContext ctx;
-    QUndoStack stack;
+    fluir::editor::ModuleDocument doc{fluir::pt::ParseTree{}};
     fluir::editor::Intelligence intelligence;
-    fluir::editor::ModuleScene scene{ctx, stack, intelligence};
+    fluir::editor::ModuleScene scene{ctx, doc, intelligence};
     bool ok = false;
   };
 

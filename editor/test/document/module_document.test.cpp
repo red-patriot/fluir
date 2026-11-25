@@ -66,3 +66,21 @@ TEST_F(TestModuleDocument, ChangedOncePerPushUndoAndRedo) {
   doc.redo();
   EXPECT_EQ(spy.count(), 3);
 }
+
+TEST_F(TestModuleDocument, ReplaceTreeSwapsTheTree) {
+  pt::ParseTree other;
+  other.header.version.major = 9;
+  ASSERT_NE(other, basicProgram());
+
+  doc.replaceTree(other);
+
+  EXPECT_EQ(doc.tree(), other);
+}
+
+TEST_F(TestModuleDocument, ReplaceTreeDoesNotEmitChanged) {
+  QSignalSpy spy(&doc, &ModuleDocument::changed);
+
+  doc.replaceTree(pt::ParseTree{});
+
+  EXPECT_EQ(spy.count(), 0);
+}

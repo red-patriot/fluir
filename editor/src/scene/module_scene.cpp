@@ -30,9 +30,9 @@ namespace fluir::editor {
     } else if (event->key() == Qt::Key_Delete && !selectedItems().isEmpty()) {
       QGraphicsItem* selected = selectedItems().front();
       if (auto* node = dynamic_cast<diagram::FluirNode*>(selected)) {
-        undoStack_.push(new DeleteNode(*node));
+        undoStack().push(new DeleteNode(*node));
       } else if (auto* conduit = dynamic_cast<diagram::Conduit*>(selected)) {
-        undoStack_.push(new DeleteConduit(*conduit));
+        undoStack().push(new DeleteConduit(*conduit));
       }
       event->accept();
     }
@@ -43,14 +43,14 @@ namespace fluir::editor {
     if (event->isAccepted() || !items(event->scenePos()).isEmpty()) {
       return;
     }
-    std::vector<Completion<pt::Declaration>> options = intelligence_.topLevelCompletions(diagram::exportTree(*this));
+    std::vector<Completion<pt::Declaration>> options = intelligence_.topLevelCompletions(tree());
     QStringList labels;
     for (const Completion<pt::Declaration>& option : options) {
       labels << QString::fromStdString(option.label);
     }
     const Vec2i at = diagram::nearestGridPoint(event->scenePos(), ctx_.layout.unitPx);
     popUpCompletions(std::move(labels), event->screenPos(), [this, options = std::move(options), at](qsizetype picked) {
-      undoStack_.push(new AddNode(*this, options[static_cast<std::size_t>(picked)].prototype, at));
+      undoStack().push(new AddNode(*this, options[static_cast<std::size_t>(picked)].prototype, at));
     });
     event->accept();
   }

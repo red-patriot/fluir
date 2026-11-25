@@ -34,6 +34,8 @@ namespace fluir::editor {
     undoStack_.push(new Adaptor(tree_, std::move(command)));
   }
 
+  void ModuleDocument::replaceTree(pt::ParseTree tree) { tree_ = std::move(tree); }
+
   void ModuleDocument::undo() { undoStack_.undo(); }
 
   void ModuleDocument::redo() { undoStack_.redo(); }

@@ -56,7 +56,7 @@ namespace fluir::editor::diagram {
       return;
     }
     const ModuleScene& scene = ModuleScene::of(*this);
-    std::vector<Completion<pt::Node>> options = scene.intelligence().completionsAt(exportTree(scene), pathOf(*this));
+    std::vector<Completion<pt::Node>> options = scene.intelligence().completionsAt(scene.tree(), pathOf(*this));
     if (options.empty()) {
       event->ignore();
       return;

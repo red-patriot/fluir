@@ -51,7 +51,12 @@ set(FLUIR_EDITOR_CORE_SOURCES
 )
 
 # Q_OBJECT headers are listed so AUTOMOC finds them outside src/.
-set(FLUIR_EDITOR_DOCUMENT_SOURCES "document/tree_path.cpp")
+set(FLUIR_EDITOR_DOCUMENT_SOURCES
+    "document/ids.cpp"
+    "document/module_document.cpp"
+    "document/tree_path.cpp"
+    "../include/editor/document/module_document.hpp"
+)
 
 set(FLUIR_EDITOR_APP_SOURCES
     "app/main_window.cpp"

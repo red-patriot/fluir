@@ -39,7 +39,11 @@ set(FLUIR_EDITOR_DIAGRAM_TEST_SOURCES
     diagram/toggle.test.cpp
 )
 
-set(FLUIR_EDITOR_DOCUMENT_TEST_SOURCES document/tree_path.test.cpp)
+set(FLUIR_EDITOR_DOCUMENT_TEST_SOURCES
+    document/ids.test.cpp
+    document/module_document.test.cpp
+    document/tree_path.test.cpp
+)
 
 set(FLUIR_EDITOR_SCENE_TEST_SOURCES scene/completion_popup.test.cpp
                                     scene/graph_view.test.cpp

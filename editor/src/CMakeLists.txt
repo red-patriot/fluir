@@ -105,6 +105,7 @@ set(FLUIR_EDITOR_DIAGRAM_SOURCES
     "diagram/return.cpp"
     "diagram/scope.cpp"
     "diagram/selection_outline.cpp"
+    "diagram/sync.cpp"
     "diagram/terminal.cpp"
     "diagram/toggle.cpp"
     "diagram/unary.cpp"

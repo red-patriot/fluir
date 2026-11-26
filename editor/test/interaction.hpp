@@ -4,6 +4,8 @@
 #include <optional>
 #include <QApplication>
 #include <QContextMenuEvent>
+#include <QCoreApplication>
+#include <QEvent>
 #include <QGraphicsItem>
 #include <QMenu>
 #include <QPoint>
@@ -39,6 +41,8 @@ namespace testutil {
     EXPECT_TRUE(loaded.result.tree.has_value()) << relPath;
     return std::move(loaded.result.tree).value_or(fluir::pt::ParseTree{});
   }
+
+  inline void flushQueued() { QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall); }
 
   /** A shown module page over a fixture at zoom 1, driven by mouse and keys through its view. */
   class Interaction {

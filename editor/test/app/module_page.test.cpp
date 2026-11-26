@@ -17,20 +17,23 @@
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
 #include "editor/commands/delete_node.hpp"
+#include "editor/commands/set_comment_text.hpp"
 #include "editor/core/editor_context.hpp"
+#include "editor/diagram/comment.hpp"
 #include "editor/diagram/export.hpp"
 #include "editor/diagram/node.hpp"
+#include "editor/document/tree_path.hpp"
 #include "editor/scene/graph_view.hpp"
 #include "editor/scene/module_scene.hpp"
 #include "fixture_loader.hpp"
+#include "interaction.hpp"
+
+namespace fs = std::filesystem;
+using fluir::editor::ModulePage;
 
 namespace {
-
-  namespace fs = std::filesystem;
-
-  using fluir::editor::ModulePage;
-
-  const fs::path kIntConstants = fs::path(TEST_FOLDER) / "read/int_constants.fl";
+  const fs::path INT_CONSTANTS = fs::path(TEST_FOLDER) / "read" / "int_constants.fl";
+  const fs::path TOP_COMMENT = fs::path(TEST_FOLDER) / "read" / "top_level_comment_only.fl";
 
   fluir::pt::ParseTree load(const fs::path& program) {
     testutil::Loaded loaded = testutil::loadFixture(program.string());
@@ -47,7 +50,9 @@ namespace {
   // Counts its runs; stands in for an edit until the commands land.
   struct CountingCommand : QUndoCommand {
     int* runs;
+
     explicit CountingCommand(int* r) : runs(r) { }
+
     void redo() override { ++*runs; }
     void undo() override { --*runs; }
   };
@@ -71,10 +76,27 @@ namespace {
     }
   };
 
+  std::string docComment(const ModulePage& page) {
+    const auto* comment = fluir::editor::elementAt<fluir::pt::Comment>(page.document().tree(), {1});
+    return comment ? comment->text : "<missing>";
+  }
+
+  std::string commentText(const ModulePage& page) {
+    for (QGraphicsItem* item : sceneOf(page)->items()) {
+      if (const auto* comment = dynamic_cast<fluir::editor::diagram::Comment*>(item)) {
+        return comment->data().text;
+      }
+    }
+    return "<missing>";
+  }
+
+  void setComment(ModulePage& page, std::string text) {
+    page.document().push(std::make_unique<fluir::editor::SetCommentText>(fluir::FullID{1}, std::move(text)));
+  }
 }  // namespace
 
 TEST(ModulePage, ActionsCarryTheStandardShortcuts) {
-  Harness h(kIntConstants);
+  Harness h(INT_CONSTANTS);
 
   EXPECT_EQ(h.action("save")->shortcut(), QKeySequence(QKeySequence::Save));
   EXPECT_EQ(h.action("saveAs")->shortcut(), QKeySequence(QKeySequence::SaveAs));
@@ -83,7 +105,7 @@ TEST(ModulePage, ActionsCarryTheStandardShortcuts) {
 }
 
 TEST(ModulePage, UndoAndRedoKeepTheirNames) {
-  Harness h(kIntConstants);
+  Harness h(INT_CONSTANTS);
   int runs = 0;
 
   h.page.undoStack().push(new CountingCommand(&runs));
@@ -93,7 +115,7 @@ TEST(ModulePage, UndoAndRedoKeepTheirNames) {
 }
 
 TEST(ModulePage, UndoAndRedoFollowTheStack) {
-  Harness h(kIntConstants);
+  Harness h(INT_CONSTANTS);
   int runs = 0;
   EXPECT_FALSE(h.action("undo")->isEnabled());
   EXPECT_FALSE(h.action("redo")->isEnabled());
@@ -112,7 +134,7 @@ TEST(ModulePage, UndoAndRedoFollowTheStack) {
 }
 
 TEST(ModulePage, ShowsItsSceneInTheView) {
-  Harness h(kIntConstants);
+  Harness h(INT_CONSTANTS);
 
   const auto* view = h.page.findChild<fluir::editor::GraphView*>();
   ASSERT_NE(view, nullptr);
@@ -131,7 +153,7 @@ TEST(ModulePage, OwnsItsScene) {
 }
 
 TEST(ModulePage, ItsSceneEditsGoOnItsStack) {
-  Harness h(kIntConstants);
+  Harness h(INT_CONSTANTS);
 
   auto* scene = sceneOf(h.page);
   ASSERT_NE(scene, nullptr);
@@ -140,13 +162,13 @@ TEST(ModulePage, ItsSceneEditsGoOnItsStack) {
 
 // TODO: Refactor harness later
 TEST(ModulePage, DocumentHoldsTheLoadedTree) {
-  Harness h(kIntConstants);
+  Harness h(INT_CONSTANTS);
 
-  EXPECT_EQ(h.page.document().tree(), load(kIntConstants));
+  EXPECT_EQ(h.page.document().tree(), load(INT_CONSTANTS));
 }
 
 TEST(ModulePage, SceneReadsTheDocumentTree) {
-  Harness h(kIntConstants);
+  Harness h(INT_CONSTANTS);
 
   auto* scene = sceneOf(h.page);
   ASSERT_NE(scene, nullptr);
@@ -154,10 +176,10 @@ TEST(ModulePage, SceneReadsTheDocumentTree) {
 }
 
 TEST(ModulePage, ALegacyEditUpdatesTheDocument) {
-  Harness h(kIntConstants);
+  Harness h(INT_CONSTANTS);
   auto* scene = sceneOf(h.page);
   ASSERT_NE(scene, nullptr);
-  const auto loaded = load(kIntConstants);
+  const auto loaded = load(INT_CONSTANTS);
   const auto items = scene->items();
   const auto it = std::ranges::find_if(
     items, [](const QGraphicsItem* i) { return dynamic_cast<const fluir::editor::diagram::FluirNode*>(i); });
@@ -170,7 +192,7 @@ TEST(ModulePage, ALegacyEditUpdatesTheDocument) {
 }
 
 TEST(ModulePage, UndoingALegacyEditRestoresTheDocument) {
-  Harness h(kIntConstants);
+  Harness h(INT_CONSTANTS);
   auto* scene = sceneOf(h.page);
   ASSERT_NE(scene, nullptr);
   const auto items = scene->items();
@@ -181,7 +203,39 @@ TEST(ModulePage, UndoingALegacyEditRestoresTheDocument) {
 
   h.page.undoStack().undo();
 
-  EXPECT_EQ(h.page.document().tree(), load(kIntConstants));
+  EXPECT_EQ(h.page.document().tree(), load(INT_CONSTANTS));
+}
+
+TEST(ModulePage, ADocEditStaysInTheDocument) {
+  Harness h(TOP_COMMENT);
+
+  setComment(h.page, "goodbye");
+  testutil::flushQueued();
+
+  EXPECT_EQ(docComment(h.page), "goodbye");
+}
+
+TEST(ModulePage, ADocEditReachesTheSceneOnceQueuedEventsRun) {
+  Harness h(TOP_COMMENT);
+
+  setComment(h.page, "goodbye");
+  EXPECT_EQ(commentText(h.page), "hello");
+  testutil::flushQueued();
+
+  EXPECT_EQ(commentText(h.page), "goodbye");
+}
+
+TEST(ModulePage, UndoingADocEditRestoresTheScene) {
+  Harness h(TOP_COMMENT);
+  setComment(h.page, "goodbye");
+  testutil::flushQueued();
+  ASSERT_EQ(commentText(h.page), "goodbye");
+
+  h.page.undoStack().undo();
+  testutil::flushQueued();
+
+  EXPECT_EQ(docComment(h.page), "hello");
+  EXPECT_EQ(commentText(h.page), "hello");
 }
 
 TEST(ModulePage, AnInvalidDiagramThrows) {
@@ -192,7 +246,7 @@ TEST(ModulePage, AnInvalidDiagramThrows) {
 }
 
 TEST(ModulePage, SaveWritesTheModuleToTheProgram) {
-  const fs::path program = scratchCopy(kIntConstants, "save");
+  const fs::path program = scratchCopy(INT_CONSTANTS, "save");
   const fluir::pt::ParseTree tree = load(program);
   Harness h(program, tree);
   fs::resize_file(program, 0);
@@ -205,7 +259,7 @@ TEST(ModulePage, SaveWritesTheModuleToTheProgram) {
 }
 
 TEST(ModulePage, SaveMarksTheStackClean) {
-  const fs::path program = scratchCopy(kIntConstants, "clean");
+  const fs::path program = scratchCopy(INT_CONSTANTS, "clean");
   Harness h(program);
   int runs = 0;
   h.page.undoStack().push(new CountingCommand(&runs));
@@ -231,7 +285,7 @@ TEST(ModulePage, SaveAsAddsTheExtensionAndMovesTheProgram) {
 }
 
 TEST(ModulePage, ExitRequestsClose) {
-  Harness h(kIntConstants);
+  Harness h(INT_CONSTANTS);
   QSignalSpy closes(&h.page, &ModulePage::closeRequested);
 
   h.action("exit")->trigger();

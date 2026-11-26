@@ -29,11 +29,14 @@ namespace fluir::editor {
     void redo();
 
    signals:
-    /** Emitted once per undo stack index change. */
+    /** Emitted once when a push, undo or redo moves a doc command. */
     void changed();
+    /** Emitted once for any other undo stack index change. */
+    void legacyChanged();
 
    private:
     pt::ParseTree tree_;
+    bool docCommandRan_ = false; /**< Bridge only: tells doc commands from legacy ones. */
     QUndoStack undoStack_;
   };
 

@@ -78,6 +78,9 @@ set(FLUIR_EDITOR_COMMANDS_SOURCES
     "commands/delete_parameter.cpp" "commands/delete_port.cpp"
     "commands/delete_return.cpp" "commands/delete_conduit.cpp"
     "commands/delete_node.cpp" "commands/removed_element.cpp"
+    "commands/set_call_arg_name.cpp" "commands/set_call_target.cpp"
+    "commands/set_comment_text.cpp" "commands/set_constant_value.cpp"
+    "commands/set_operator.cpp"
 )
 
 set(FLUIR_EDITOR_DIAGRAM_SOURCES

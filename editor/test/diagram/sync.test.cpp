@@ -1,17 +1,22 @@
 #include "editor/diagram/sync.hpp"
 
+#include <memory>
 #include <string>
+#include <utility>
 
 #include <gtest/gtest.h>
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
 #include "editor/core/scope_path.hpp"
+#include "editor/diagram/binary.hpp"
 #include "editor/diagram/call.hpp"
 #include "editor/diagram/comment.hpp"
 #include "editor/diagram/conditional.hpp"
 #include "editor/diagram/constant.hpp"
 #include "editor/diagram/function.hpp"
 #include "editor/diagram/shape/line_edit.hpp"
+#include "editor/document/doc_command.hpp"
+#include "editor/document/module_document.hpp"
 #include "editor/document/tree_path.hpp"
 #include "interaction.hpp"
 
@@ -19,6 +24,8 @@ namespace diagram = fluir::editor::diagram;
 namespace pt = fluir::pt;
 namespace shape = fluir::editor::diagram::shape;
 using fluir::editor::elementAt;
+using testutil::all;
+using testutil::flushQueued;
 using testutil::Interaction;
 
 namespace {
@@ -30,19 +37,48 @@ namespace {
   /** The name of the call's target. */
   std::string targetName(const diagram::Call& call) { return targetOf(call).toPlainText().toStdString(); }
 
-  /** The constant with `id` directly inside `scope`. */
-  diagram::Constant* getConstant(const diagram::Scope& scope, fluir::ID id) {
-    for (QGraphicsItem* child : scope.childItems()) {
-      auto* constant = dynamic_cast<diagram::Constant*>(child);
-      if (constant != nullptr && constant->id() == id) {
-        return constant;
+  /** Returns the item of type T with the given id from the scope, or null if no such item exists. */
+  template <typename T>
+  T* getChild(const diagram::Scope& scope, fluir::ID id) {
+    for (T* child : Interaction::directChildren<T>(scope)) {
+      if (child->id() == id) {
+        return child;
       }
     }
     return nullptr;
   }
+
+  /** Returns the total number of items of type T with the given id. */
+  template <typename T>
+  int count(Interaction& h, fluir::ID id) {
+    int found = 0;
+    for (const T* item : all<T>(h.scene())) {
+      found += item->id() == id ? 1 : 0;
+    }
+    return found;
+  }
+
+  pt::Constant newConstant(fluir::ID id) {
+    return {
+      .id = id, .location = {.x = 20, .y = 20, .width = 5, .height = 5}, .value = "1", .typeTag = pt::Constant::I32};
+  }
+
+  class EraseFromBody : public fluir::editor::DocCommand {
+   public:
+    explicit EraseFromBody(fluir::ID id) : id_(id) { }
+
+    void execute(pt::ParseTree& tree) override { removed_ = body(tree).nodes.extract(id_); }
+    void undo(pt::ParseTree& tree) override { body(tree).nodes.insert(std::move(removed_)); }
+
+   private:
+    static pt::Block& body(pt::ParseTree& tree) { return elementAt<pt::FunctionDecl>(tree, {1})->body; }
+
+    fluir::ID id_;
+    pt::Block::Nodes::node_type removed_;
+  };
 }  // namespace
 
-TEST(Sync, UpdatesALeafInAFunctionBody) {
+TEST(TestSync, UpdatesALeafInAFunctionBody) {
   Interaction h("read/function_call.fl");
   auto& call = h.find<diagram::Call>(3);
   pt::ParseTree tree = h.tree();
@@ -57,7 +93,7 @@ TEST(Sync, UpdatesALeafInAFunctionBody) {
   EXPECT_EQ(targetName(call), "sub");
 }
 
-TEST(Sync, UpdatesATopLevelComment) {
+TEST(TestSync, UpdatesATopLevelComment) {
   Interaction h("read/top_level_comment_only.fl");
   auto& comment = h.find<diagram::Comment>(1);
   pt::ParseTree tree = h.tree();
@@ -71,11 +107,11 @@ TEST(Sync, UpdatesATopLevelComment) {
   EXPECT_EQ(comment.data(), *next);
 }
 
-TEST(Sync, UpdatesALeafInsideABranch) {
+TEST(TestSync, UpdatesALeafInsideABranch) {
   Interaction h("read/conditional_with_body.fl");
   auto& conditional = h.find<diagram::Conditional>(2);
-  auto* thenConstant = getConstant(*conditional.thenBranch(), 2);
-  auto* elseConstant = getConstant(*conditional.elseBranch(), 2);
+  auto* thenConstant = getChild<diagram::Constant>(*conditional.thenBranch(), 2);
+  auto* elseConstant = getChild<diagram::Constant>(*conditional.elseBranch(), 2);
   ASSERT_NE(nullptr, thenConstant);
   ASSERT_NE(nullptr, elseConstant);
   const auto elseBefore = elseConstant->data();
@@ -86,16 +122,16 @@ TEST(Sync, UpdatesALeafInsideABranch) {
 
   diagram::sync(tree, h.scene());
 
-  EXPECT_EQ(thenConstant, getConstant(*conditional.thenBranch(), 2));
+  EXPECT_EQ(thenConstant, getChild<diagram::Constant>(*conditional.thenBranch(), 2));
   EXPECT_EQ(*next, thenConstant->data());
   EXPECT_EQ(elseBefore, elseConstant->data());
   EXPECT_EQ(&h.find<diagram::Conditional>(2), &conditional);
 }
 
-TEST(Sync, UpdatesALeafInTheElseBranch) {
+TEST(TestSync, UpdatesALeafInTheElseBranch) {
   Interaction h("read/conditional_with_body.fl");
   auto& conditional = h.find<diagram::Conditional>(2);
-  auto* elseConstant = getConstant(*conditional.elseBranch(), 2);
+  auto* elseConstant = getChild<diagram::Constant>(*conditional.elseBranch(), 2);
   ASSERT_NE(nullptr, elseConstant);
   pt::ParseTree tree = h.tree();
   auto* next = elementAt<pt::Constant>(tree, {1, 2, fluir::editor::ELSE_BRANCH_ID, 2});
@@ -104,11 +140,11 @@ TEST(Sync, UpdatesALeafInTheElseBranch) {
 
   diagram::sync(tree, h.scene());
 
-  EXPECT_EQ(getConstant(*conditional.elseBranch(), 2), elseConstant);
+  EXPECT_EQ(getChild<diagram::Constant>(*conditional.elseBranch(), 2), elseConstant);
   EXPECT_EQ(elseConstant->data(), *next);
 }
 
-TEST(Sync, MovesAnUpdatedLeaf) {
+TEST(TestSync, MovesAnUpdatedLeaf) {
   Interaction h("read/function_call.fl");
   auto& constant = h.find<diagram::Constant>(1);
   pt::ParseTree tree = h.tree();
@@ -124,7 +160,7 @@ TEST(Sync, MovesAnUpdatedLeaf) {
   EXPECT_EQ(constant.pos(), QPointF(next->location.x * h.unit(), next->location.y * h.unit()));
 }
 
-TEST(Sync, MovesAFunction) {
+TEST(TestSync, MovesAFunction) {
   Interaction h("read/function_call.fl");
   auto& function = h.find<diagram::Function>(1);
   pt::ParseTree tree = h.tree();
@@ -142,11 +178,11 @@ TEST(Sync, MovesAFunction) {
   EXPECT_EQ(function.pos(), QPointF(next->location.x * h.unit(), next->location.y * h.unit()));
 }
 
-TEST(Sync, MovesAConditional) {
+TEST(TestSync, MovesAConditional) {
   Interaction h("read/conditional_with_body.fl");
   auto& conditional = h.find<diagram::Conditional>(2);
-  auto* thenConstant = getConstant(*conditional.thenBranch(), 2);
-  auto* elseConstant = getConstant(*conditional.elseBranch(), 2);
+  auto* thenConstant = getChild<diagram::Constant>(*conditional.thenBranch(), 2);
+  auto* elseConstant = getChild<diagram::Constant>(*conditional.elseBranch(), 2);
   ASSERT_NE(nullptr, thenConstant);
   ASSERT_NE(nullptr, elseConstant);
   pt::ParseTree tree = h.tree();
@@ -162,11 +198,11 @@ TEST(Sync, MovesAConditional) {
   EXPECT_EQ(&h.find<diagram::Conditional>(2), &conditional);
   EXPECT_EQ(conditional.location(), next->location);
   EXPECT_EQ(conditional.pos(), QPointF(next->location.x * h.unit(), next->location.y * h.unit()));
-  EXPECT_EQ(getConstant(*conditional.thenBranch(), 2), thenConstant);
-  EXPECT_EQ(getConstant(*conditional.elseBranch(), 2), elseConstant);
+  EXPECT_EQ(getChild<diagram::Constant>(*conditional.thenBranch(), 2), thenConstant);
+  EXPECT_EQ(getChild<diagram::Constant>(*conditional.elseBranch(), 2), elseConstant);
 }
 
-TEST(Sync, LeavesUntouchedLeavesAlone) {
+TEST(TestSync, LeavesUntouchedLeavesAlone) {
   Interaction h("read/function_call.fl");
   auto& other = h.find<diagram::Constant>(2);
   const pt::Constant before = other.data();
@@ -181,7 +217,7 @@ TEST(Sync, LeavesUntouchedLeavesAlone) {
   EXPECT_EQ(other.data(), before);
 }
 
-TEST(Sync, KeepsADraftInAnUntouchedField) {
+TEST(TestSync, KeepsADraftInAnUntouchedField) {
   Interaction h("read/function_call.fl");
   auto& drafted = h.find<diagram::Call>(3);
   pt::ParseTree tree = h.tree();
@@ -196,16 +232,165 @@ TEST(Sync, KeepsADraftInAnUntouchedField) {
   EXPECT_EQ(targetName(drafted), "draft");
 }
 
-TEST(Sync, SkipsAnIdWithNoItem) {
+TEST(TestSync, CreatesANodeAddedToAFunctionBody) {
   Interaction h("read/function_call.fl");
-  const pt::ParseTree before = h.tree();
-  pt::ParseTree tree = before;
+  auto& function = h.find<diagram::Function>(1);
+  auto& other = h.find<diagram::Constant>(1);
+  pt::ParseTree tree = h.tree();
   auto* fn = elementAt<pt::FunctionDecl>(tree, {1});
-  ASSERT_NE(fn, nullptr);
-  fn->body.nodes.emplace(
-    90, pt::Constant{.id = 90, .location = {.width = 5, .height = 5}, .value = "1", .typeTag = pt::Constant::I32});
+  ASSERT_NE(nullptr, fn);
+  const pt::Constant added = newConstant(90);
+  fn->body.nodes.emplace(added.id, added);
 
   diagram::sync(tree, h.scene());
 
-  EXPECT_EQ(h.tree(), before);
+  const auto* created = getChild<diagram::Constant>(*function.body(), 90);
+  ASSERT_NE(nullptr, created);
+  EXPECT_EQ(added, created->data());
+  EXPECT_EQ(&other, &h.find<diagram::Constant>(1));
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, CreatesANodeInsideABranch) {
+  Interaction h("read/conditional_with_body.fl");
+  auto& conditional = h.find<diagram::Conditional>(2);
+  pt::ParseTree tree = h.tree();
+  auto* next = elementAt<pt::Conditional>(tree, {1, 2});
+  ASSERT_NE(nullptr, next);
+  next->thenScope->nodes.emplace(90, newConstant(90));
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_NE(nullptr, getChild<diagram::Constant>(*conditional.thenBranch(), 90));
+  EXPECT_EQ(nullptr, getChild<diagram::Constant>(*conditional.elseBranch(), 90));
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, CreatesATopLevelComment) {
+  Interaction h("read/function_call.fl");
+  pt::ParseTree tree = h.tree();
+  const pt::Comment added{.id = 90, .location = {.x = 200, .y = 5, .width = 20, .height = 10}, .text = "new"};
+  tree.declarations.emplace(added.id, added);
+
+  diagram::sync(tree, h.scene());
+
+  ASSERT_EQ(1, count<diagram::Comment>(h, 90));
+  EXPECT_EQ(added, h.find<diagram::Comment>(90).data());
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, CreatesATopLevelFunction) {
+  Interaction h("read/function_call.fl");
+  pt::ParseTree tree = h.tree();
+  pt::FunctionDecl added{.id = 90, .location = {.x = 200, .y = 5, .width = 50, .height = 50}, .name = "added"};
+  added.body.nodes.emplace(1, newConstant(1));
+  tree.declarations.emplace(added.id, added);
+
+  diagram::sync(tree, h.scene());
+
+  ASSERT_EQ(1, count<diagram::Function>(h, 90));
+  EXPECT_NE(nullptr, getChild<diagram::Constant>(*h.find<diagram::Function>(90).body(), 1));
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, CreatesAConditionalWithChildren) {
+  Interaction h("read/function_call.fl");
+  pt::ParseTree tree = h.tree();
+  auto* fn = elementAt<pt::FunctionDecl>(tree, {1});
+  ASSERT_NE(nullptr, fn);
+  pt::Conditional added{.id = 90,
+                        .location = {.x = 20, .y = 20, .width = 100, .height = 100},
+                        .condition = {.innerId = 1, .y = 5},
+                        .inputs = {},
+                        .outputs = {},
+                        .thenScope = xyz::indirect<pt::Block>{},
+                        .elseScope = xyz::indirect<pt::Block>{}};
+  added.thenScope->nodes.emplace(2, newConstant(2));
+  fn->body.nodes.emplace(added.id, added);
+
+  diagram::sync(tree, h.scene());
+
+  ASSERT_EQ(1, count<diagram::Conditional>(h, 90));
+  EXPECT_NE(nullptr, getChild<diagram::Constant>(*h.find<diagram::Conditional>(90).thenBranch(), 2));
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, RemovesANodeMissingFromTheTree) {
+  Interaction h("read/conditional_with_body.fl");
+  auto& conditional = h.find<diagram::Conditional>(2);
+  const diagram::Scope& branch = *conditional.thenBranch();
+  auto* binary = getChild<diagram::Binary>(branch, 16);
+  auto* constant = getChild<diagram::Constant>(branch, 2);
+  ASSERT_NE(nullptr, getChild<diagram::Constant>(branch, 3));
+  pt::ParseTree tree = h.tree();
+  auto* next = elementAt<pt::Conditional>(tree, {1, 2});
+  ASSERT_NE(nullptr, next);
+  next->thenScope->nodes.erase(3);
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(nullptr, getChild<diagram::Constant>(branch, 3));
+  EXPECT_EQ(binary, getChild<diagram::Binary>(branch, 16));
+  EXPECT_EQ(constant, getChild<diagram::Constant>(branch, 2));
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, RemovesATopLevelDeclaration) {
+  Interaction h("read/mixed_comments.fl");
+  ASSERT_EQ(1, count<diagram::Comment>(h, 2));
+  pt::ParseTree tree = h.tree();
+  tree.declarations.erase(2);
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(0, count<diagram::Comment>(h, 2));
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, RemovesAContainerWithItsContents) {
+  Interaction h("read/conditional_with_body.fl");
+  pt::ParseTree tree = h.tree();
+  auto* fn = elementAt<pt::FunctionDecl>(tree, {1});
+  ASSERT_NE(nullptr, fn);
+  fn->body.nodes.erase(2);
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(0, count<diagram::Conditional>(h, 2));
+  EXPECT_EQ(0, count<diagram::Binary>(h, 16));
+  EXPECT_EQ(0, count<diagram::Constant>(h, 15));
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, ReplacesAnItemOfAnotherKind) {
+  Interaction h("read/conditional_with_body.fl");
+  pt::ParseTree tree = h.tree();
+  auto* fn = elementAt<pt::FunctionDecl>(tree, {1});
+  ASSERT_NE(nullptr, fn);
+  const pt::Comment replacement{.id = 1, .location = {.x = 6, .y = 10, .width = 8, .height = 5}, .text = "swapped"};
+  fn->body.nodes.insert_or_assign(1, replacement);
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(0, count<diagram::Constant>(h, 1));
+  ASSERT_EQ(1, count<diagram::Comment>(h, 1));
+  EXPECT_EQ(replacement, h.find<diagram::Comment>(1).data());
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, RemovalWaitsForTheQueuedSync) {
+  Interaction h("read/conditional_with_body.fl");
+  const pt::Constant before = h.find<diagram::Constant>(1).data();
+
+  h.doc().push(std::make_unique<EraseFromBody>(1));
+
+  EXPECT_EQ(1, count<diagram::Constant>(h, 1));
+  flushQueued();
+  EXPECT_EQ(0, count<diagram::Constant>(h, 1));
+
+  h.doc().undo();
+  flushQueued();
+
+  ASSERT_EQ(1, count<diagram::Constant>(h, 1));
+  EXPECT_EQ(before, h.find<diagram::Constant>(1).data());
 }

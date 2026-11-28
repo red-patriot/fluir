@@ -3,8 +3,8 @@
 #include <gtest/gtest.h>
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
-#include "editor/commands/delete_conduit.hpp"
 #include "editor/commands/delete_node.hpp"
+#include "editor/commands/legacy_delete_conduit.hpp"
 #include "editor/diagram/binary.hpp"
 #include "editor/diagram/conduit.hpp"
 #include "editor/diagram/function.hpp"
@@ -17,8 +17,8 @@ namespace {
 
   namespace diagram = fluir::editor::diagram;
   namespace pt = fluir::pt;
-  using fluir::editor::DeleteConduit;
   using fluir::editor::DeleteNode;
+  using fluir::editor::LegacyDeleteConduit;
   using testutil::Interaction;
   using testutil::routed;
 
@@ -86,7 +86,7 @@ TEST(DeleteConduit, RemovesOnlyItAndUndoReattachesIt) {
   bodyOf(expected).conduits.erase(4);
   auto& conduit = h.find<diagram::Conduit>(4);
 
-  h.stack().push(new DeleteConduit(conduit));
+  h.stack().push(new LegacyDeleteConduit(conduit));
   EXPECT_EQ(h.tree(), expected);
 
   h.stack().undo();

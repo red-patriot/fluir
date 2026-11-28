@@ -62,6 +62,19 @@ namespace fluir::editor::test {
     return tree;
   }
 
+  /** `basicProgram` with bar's constants wired to its operators. */
+  inline pt::ParseTree wiredProgram() {
+    pt::ParseTree tree = basicProgram();
+    pt::Block& body = *blockAt(tree, {2});
+    body.nodes.emplace(4, pt::Unary{.id = 4, .location = {}, .op = fluir::Operator::MINUS});
+    body.conduits.emplace(30, pt::Conduit{.id = 30, .input = 2, .index = 0, .children = {{.target = 1, .index = 0}}});
+    body.conduits.emplace(
+      31,
+      pt::Conduit{
+        .id = 31, .input = 3, .index = 0, .children = {{.target = 1, .index = 1}, {.target = 4, .index = 0}}});
+    return tree;
+  }
+
 }  // namespace fluir::editor::test
 
 #endif

@@ -8,7 +8,7 @@
 #include <QPainter>
 #include <vector>
 
-#include "editor/commands/add_conduit.hpp"
+#include "editor/commands/legacy_add_conduit.hpp"
 #include "editor/diagram/conditional.hpp"
 #include "editor/diagram/conduit.hpp"
 #include "editor/diagram/function.hpp"
@@ -103,7 +103,7 @@ namespace fluir::editor::diagram {
     Terminal& source = output_ ? *this : *partner;
     Terminal& sink = output_ ? *partner : *this;
     if (!source.feeds(sink)) {
-      ModuleScene::of(*this).undoStack().push(new AddConduit(*scope(), source, sink));
+      ModuleScene::of(*this).undoStack().push(new LegacyAddConduit(*scope(), source, sink));
     }
   }
 

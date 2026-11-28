@@ -7,14 +7,17 @@
 #include <gtest/gtest.h>
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
+#include "editor/commands/delete_element.hpp"
 #include "editor/core/scope_path.hpp"
 #include "editor/diagram/binary.hpp"
 #include "editor/diagram/call.hpp"
 #include "editor/diagram/comment.hpp"
 #include "editor/diagram/conditional.hpp"
+#include "editor/diagram/conduit.hpp"
 #include "editor/diagram/constant.hpp"
 #include "editor/diagram/function.hpp"
 #include "editor/diagram/shape/line_edit.hpp"
+#include "editor/diagram/unary.hpp"
 #include "editor/document/doc_command.hpp"
 #include "editor/document/module_document.hpp"
 #include "editor/document/tree_path.hpp"
@@ -56,6 +59,25 @@ namespace {
       found += item->id() == id ? 1 : 0;
     }
     return found;
+  }
+
+  diagram::Terminal& outputOf(const QGraphicsItem& item, int index = 0) {
+    return Interaction::terminalOf(item, true, index);
+  }
+
+  diagram::Terminal& inputOf(const QGraphicsItem& item, int index = 0) {
+    return Interaction::terminalOf(item, false, index);
+  }
+
+  /** Returns the body of function with ID 1 */
+  pt::Block& bodyOf(pt::ParseTree& tree) { return elementAt<pt::FunctionDecl>(tree, {1})->body; }
+
+  /** Changes the ID of conduit at src to dest. */
+  void changeConduitId(pt::Block& block, fluir::ID src, fluir::ID dest) {
+    pt::Conduit conduit = block.conduits.at(src);
+    conduit.id = dest;
+    block.conduits.erase(src);
+    block.conduits.emplace(dest, std::move(conduit));
   }
 
   pt::Constant newConstant(fluir::ID id) {
@@ -393,4 +415,134 @@ TEST(TestSync, RemovalWaitsForTheQueuedSync) {
 
   ASSERT_EQ(1, count<diagram::Constant>(h, 1));
   EXPECT_EQ(before, h.find<diagram::Constant>(1).data());
+}
+
+TEST(TestSync, CreatesConduitThatWasAdded) {
+  Interaction h("read/simple_binary_expr.fl");
+  pt::ParseTree tree = h.tree();
+  changeConduitId(bodyOf(tree), 5, 6);
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(0, count<diagram::Conduit>(h, 5));
+  ASSERT_EQ(1, count<diagram::Conduit>(h, 6));
+  const auto& conduit = h.find<diagram::Conduit>(6);
+  EXPECT_EQ(&outputOf(h.find<diagram::Constant>(3)), conduit.source());
+  EXPECT_EQ(std::vector{&inputOf(h.find<diagram::Binary>(1), 1)}, conduit.sinks());
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, RemovesConduitThatWasDeleted) {
+  Interaction h("read/simple_binary_expr.fl");
+  const diagram::Terminal& source = outputOf(h.find<diagram::Constant>(3));
+  const diagram::Terminal& sink = inputOf(h.find<diagram::Binary>(1), 1);
+  ASSERT_TRUE(source.feeds(sink));
+  pt::ParseTree tree = h.tree();
+  bodyOf(tree).conduits.erase(5);
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(0, count<diagram::Conduit>(h, 5));
+  EXPECT_FALSE(source.feeds(sink));
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, RewiresConduitThatWasChanged) {
+  Interaction h("read/simple_binary_expr.fl");
+  auto& conduit = h.find<diagram::Conduit>(4);
+  auto& binary = h.find<diagram::Binary>(1);
+  const diagram::Terminal& two = outputOf(h.find<diagram::Constant>(2));
+  pt::ParseTree tree = h.tree();
+  bodyOf(tree).conduits.erase(5);
+  bodyOf(tree).conduits.at(4).children = {{.target = 1, .index = 0}, {.target = 1, .index = 1}};
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&conduit, &h.find<diagram::Conduit>(4));
+  EXPECT_EQ((std::vector{&inputOf(binary, 0), &inputOf(binary, 1)}), conduit.sinks());
+  EXPECT_EQ(tree, h.tree());
+
+  bodyOf(tree).conduits.at(4).input = 3;
+  bodyOf(tree).conduits.at(4).children = {{.target = 1, .index = 1}};
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&conduit, &h.find<diagram::Conduit>(4));
+  EXPECT_EQ(&outputOf(h.find<diagram::Constant>(3)), conduit.source());
+  EXPECT_EQ(std::vector{&inputOf(binary, 1)}, conduit.sinks());
+  EXPECT_FALSE(two.feeds(inputOf(binary, 0)));
+  EXPECT_FALSE(two.feeds(inputOf(binary, 1)));
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, SyncsConduitsInsideBranch) {
+  Interaction h("read/conditional_with_body.fl");
+  const diagram::Scope& branch = *h.find<diagram::Conditional>(2).elseBranch();
+  ASSERT_NE(nullptr, getChild<diagram::Conduit>(branch, 7));
+  pt::ParseTree tree = h.tree();
+  auto* next = elementAt<pt::Conditional>(tree, {1, 2});
+  ASSERT_NE(nullptr, next);
+  changeConduitId(*next->elseScope, 7, 20);
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(nullptr, getChild<diagram::Conduit>(branch, 7));
+  const auto* conduit = getChild<diagram::Conduit>(branch, 20);
+  ASSERT_NE(nullptr, conduit);
+  EXPECT_EQ(&outputOf(*getChild<diagram::Constant>(branch, 15)), conduit->source());
+  EXPECT_EQ(std::vector{&inputOf(*getChild<diagram::Binary>(branch, 3))}, conduit->sinks());
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, HandlesRecreatedEndpoint) {
+  Interaction h("read/simple_binary_expr.fl");
+  pt::ParseTree tree = h.tree();
+  const pt::Unary replacement{
+    .id = 2, .location = {.x = 2, .y = 2, .z = 1, .width = 9, .height = 5}, .op = fluir::Operator::MINUS};
+  bodyOf(tree).nodes.insert_or_assign(2, replacement);
+
+  diagram::sync(tree, h.scene());
+
+  ASSERT_EQ(1, count<diagram::Conduit>(h, 4));
+  const auto& conduit = h.find<diagram::Conduit>(4);
+  EXPECT_EQ(&outputOf(h.find<diagram::Unary>(2)), conduit.source());
+  EXPECT_EQ(std::vector{&inputOf(h.find<diagram::Binary>(1))}, conduit.sinks());
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, RemovesConduitsOfRemovedNode) {
+  Interaction h("read/simple_binary_expr.fl");
+  pt::ParseTree tree = h.tree();
+  bodyOf(tree).nodes.erase(3);
+  bodyOf(tree).conduits.erase(5);
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(0, count<diagram::Constant>(h, 3));
+  EXPECT_EQ(0, count<diagram::Conduit>(h, 5));
+  EXPECT_EQ(tree, h.tree());
+
+  elementAt<pt::Binary>(tree, {1, 1})->location.x += 5;
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, DeleteAndUndoWork) {
+  Interaction h("read/simple_binary_expr.fl");
+  const pt::ParseTree original = h.tree();
+
+  h.doc().push(std::make_unique<fluir::editor::DeleteElement>(fluir::FullID{1, 3}));
+  flushQueued();
+
+  EXPECT_EQ(0, count<diagram::Constant>(h, 3));
+  EXPECT_EQ(0, count<diagram::Conduit>(h, 5));
+  EXPECT_EQ(h.doc().tree(), h.tree());
+
+  h.doc().undo();
+  flushQueued();
+
+  ASSERT_EQ(1, count<diagram::Conduit>(h, 5));
+  EXPECT_EQ(&outputOf(h.find<diagram::Constant>(3)), h.find<diagram::Conduit>(5).source());
+  EXPECT_EQ(original, h.tree());
 }

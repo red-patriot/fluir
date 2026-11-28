@@ -22,8 +22,6 @@ namespace fluir::editor {
     using NodeHandle = pt::Block::Nodes::node_type;
     using DeclarationHandle = decltype(pt::ParseTree::declarations)::node_type;
 
-    void cutConduits(pt::Block& block);
-
     fluir::FullID id_;                                    /**< The id of the element to remove */
     std::variant<NodeHandle, DeclarationHandle> removed_; /**< Element that was removed, or empty if nothing was */
     std::vector<pt::Conduit> cutConduits_;                /**< Originals of the conduits touched by this command */

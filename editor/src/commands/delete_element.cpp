@@ -1,9 +1,9 @@
 #include "editor/commands/delete_element.hpp"
 
-#include <algorithm>
 #include <iterator>
 #include <utility>
 
+#include "editor/commands/cut_conduits.hpp"
 #include "editor/core/scope_path.hpp"
 
 namespace fluir::editor {
@@ -27,7 +27,11 @@ namespace fluir::editor {
     if (auto* block = blockAt(tree, scopeOf(id_))) {
       auto node = block->nodes.extract(id_.back());
       if (node) {
-        cutConduits(*block);
+        const fluir::ID deleted = id_.back();
+        cutConduits_ = cutConduits(
+          *block,
+          [deleted](const pt::Conduit& conduit) { return conduit.input == deleted; },
+          [deleted](const pt::Conduit::Output& output) { return output.target == deleted; });
       }
       removed_ = std::move(node);
     }
@@ -44,26 +48,7 @@ namespace fluir::editor {
     }
     if (auto* block = blockAt(tree, scopeOf(id_))) {
       block->nodes.insert(std::move(node));
-      for (const pt::Conduit& conduit : cutConduits_) {
-        block->conduits.insert_or_assign(conduit.id, conduit);
-      }
-    }
-  }
-
-  void DeleteElement::cutConduits(pt::Block& block) {
-    const fluir::ID deleted = id_.back();
-    const auto toDeleted = [deleted](const pt::Conduit::Output& output) { return output.target == deleted; };
-
-    for (auto it = block.conduits.begin(); it != block.conduits.end();) {
-      pt::Conduit& conduit = it->second;
-      const bool fromDeleted = conduit.input == deleted;
-      if (!fromDeleted && std::ranges::none_of(conduit.children, toDeleted)) {
-        ++it;
-        continue;
-      }
-      cutConduits_.push_back(conduit);
-      std::erase_if(conduit.children, toDeleted);
-      it = fromDeleted || conduit.children.empty() ? block.conduits.erase(it) : std::next(it);
+      restoreConduits(*block, cutConduits_);
     }
   }
 

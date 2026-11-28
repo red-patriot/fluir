@@ -19,23 +19,7 @@ using fluir::editor::THEN_BRANCH_ID;
 using fluir::editor::test::commentNode;
 using fluir::editor::test::constantNode;
 using fluir::editor::test::functionNode;
-
-namespace {
-
-  pt::ParseTree wiredProgram() {
-    pt::ParseTree tree = fluir::editor::test::basicProgram();
-    pt::Block& body = *blockAt(tree, {2});
-    // Wire up bar as an example
-    body.nodes.emplace(4, pt::Unary{.id = 4, .location = {}, .op = fluir::Operator::MINUS});
-    body.conduits.emplace(30, pt::Conduit{.id = 30, .input = 2, .index = 0, .children = {{.target = 1, .index = 0}}});
-    body.conduits.emplace(
-      31,
-      pt::Conduit{
-        .id = 31, .input = 3, .index = 0, .children = {{.target = 1, .index = 1}, {.target = 4, .index = 0}}});
-    return tree;
-  }
-
-}  // namespace
+using fluir::editor::test::wiredProgram;
 
 class TestAddElement : public ::testing::Test {
  public:

@@ -24,6 +24,8 @@ namespace fluir::editor::diagram {
 
     /** Replaces the sinks, attaching to the new ones. */
     void setSinks(std::vector<Terminal*> sinks);
+    /** Reconnects the conduit to run from output terminal source to input terminals sinks and redraws it. */
+    void setEnds(Terminal* source, std::vector<Terminal*> sinks);
 
     /** Starts following its terminals, and re-routes. */
     void attach();

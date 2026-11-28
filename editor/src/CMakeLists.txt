@@ -72,16 +72,18 @@ set(FLUIR_EDITOR_APP_SOURCES
 )
 
 set(FLUIR_EDITOR_COMMANDS_SOURCES
-    "commands/add_conduit.cpp" "commands/add_element.cpp"
+    "commands/legacy_add_conduit.cpp" "commands/add_element.cpp"
     "commands/add_node.cpp" "commands/add_parameter.cpp"
     "commands/add_port.cpp" "commands/add_return.cpp"
     "commands/conduit_cut.cpp" "commands/delete_parameter.cpp"
     "commands/delete_port.cpp" "commands/delete_return.cpp"
-    "commands/delete_conduit.cpp" "commands/delete_node.cpp"
+    "commands/legacy_delete_conduit.cpp" "commands/delete_node.cpp"
     "commands/delete_element.cpp" "commands/removed_element.cpp"
-    "commands/set_call_arg_name.cpp" "commands/set_call_target.cpp"
-    "commands/set_comment_text.cpp" "commands/set_constant_value.cpp"
-    "commands/set_location.cpp" "commands/set_operator.cpp"
+    "commands/add_conduit.cpp" "commands/delete_conduit.cpp"
+    "commands/cut_conduits.cpp" "commands/set_call_arg_name.cpp"
+    "commands/set_call_target.cpp" "commands/set_comment_text.cpp"
+    "commands/set_constant_value.cpp" "commands/set_location.cpp"
+    "commands/set_operator.cpp"
 )
 
 set(FLUIR_EDITOR_DIAGRAM_SOURCES
@@ -91,6 +93,7 @@ set(FLUIR_EDITOR_DIAGRAM_SOURCES
     "diagram/call.cpp"
     "diagram/edit_target.cpp"
     "diagram/edits.cpp"
+    "diagram/endpoints.cpp"
     "diagram/field_view.cpp"
     "diagram/comment.cpp"
     "diagram/conditional.cpp"

@@ -1,14 +1,20 @@
 #include "editor/diagram/sync.hpp"
 
+#include <algorithm>
+#include <stdexcept>
 #include <unordered_map>
+#include <utility>
 #include <variant>
+#include <vector>
 
 #include "editor/diagram/binary.hpp"
 #include "editor/diagram/build.hpp"
 #include "editor/diagram/call.hpp"
 #include "editor/diagram/comment.hpp"
 #include "editor/diagram/conditional.hpp"
+#include "editor/diagram/conduit.hpp"
 #include "editor/diagram/constant.hpp"
+#include "editor/diagram/endpoints.hpp"
 #include "editor/diagram/function.hpp"
 #include "editor/diagram/unary.hpp"
 #include "fluir/util/overloaded.hpp"
@@ -40,17 +46,70 @@ namespace fluir::editor::diagram {
       }
     }
 
-    /** Deletes the items whose ids are missing from entries. */
-    template <typename Entries>
-    void removeMissing(NodeMap& items, const Entries& entries) {
+    /** Removes the items whose ids are missing from entries. */
+    template <typename Items, typename Entries, typename Remove>
+    void removeMissing(Items& items, const Entries& entries, const Remove& remove) {
       std::erase_if(items, [&](const auto& found) {
         if (entries.contains(found.first)) {
           return false;
         }
-        // The scene or parent item owns it through a raw pointer: delete is how to remove it early
-        delete found.second;
+        remove(found.second);
         return true;
       });
+    }
+
+    std::vector<Conduit*> conduitsIn(const Scope& scope) {
+      std::vector<Conduit*> out;
+      for (QGraphicsItem* child : scope.childItems()) {
+        if (auto* conduit = dynamic_cast<Conduit*>(child)) {
+          out.push_back(conduit);
+        }
+      }
+      return out;
+    }
+
+    void deleteConduit(Conduit* conduit) {
+      conduit->detach();
+      // The parent item owns it through a raw pointer: delete is how to remove it early
+      delete conduit;
+    }
+
+    /** Deletes `node`, first dropping the conduits that end on it so none is left dangling. */
+    void deleteNode(FluirNode* node, const Scope& scope) {
+      const auto onNode = [node](const Terminal* end) { return end->endpoint() == node; };
+      for (Conduit* conduit : conduitsIn(scope)) {
+        if (onNode(conduit->source()) || std::ranges::any_of(conduit->sinks(), onNode)) {
+          deleteConduit(conduit);
+        }
+      }
+      // The parent item owns it through a raw pointer: delete is how to remove it early
+      delete node;
+    }
+
+    /** Makes `scope`'s conduit items match `conduits`; its node items must already be in place. */
+    void syncConduits(const pt::Block::Conduits& conduits, Scope& scope) {
+      std::unordered_map<fluir::ID, Conduit*> items;
+      for (Conduit* conduit : conduitsIn(scope)) {
+        items.emplace(conduit->id(), conduit);
+      }
+      removeMissing(items, conduits, deleteConduit);
+      const Endpoints endpoints = endpointsOf(scope);
+      for (const auto& [id, conduit] : conduits) {
+        Terminal* source = endpoints.source(conduit.input, conduit.index);
+        std::vector<Terminal*> sinks;
+        for (const pt::Conduit::Output& output : conduit.children) {
+          sinks.push_back(endpoints.sink(output.target, output.index));
+        }
+        if (source == nullptr || sinks.empty() || std::ranges::contains(sinks, nullptr)) {
+          throw std::logic_error("conduit does not wire up");
+        }
+        const auto found = items.find(id);
+        if (found == items.end()) {
+          new Conduit(id, source, std::move(sinks), ModuleScene::of(scope).context(), &scope);
+        } else if (found->second->source() != source || found->second->sinks() != sinks) {
+          found->second->setEnds(source, std::move(sinks));
+        }
+      }
     }
 
     void syncBlock(const pt::Block& block, Scope& scope);
@@ -98,18 +157,19 @@ namespace fluir::editor::diagram {
 
     void syncBlock(const pt::Block& block, Scope& scope) {
       auto items = getDirectChildren(scope.childItems(), &scope);
-      removeMissing(items, block.nodes);
+      removeMissing(items, block.nodes, [&](FluirNode* node) { deleteNode(node, scope); });
       for (const auto& [id, node] : block.nodes) {
         const auto found = items.find(id);
         if (found != items.end()) {
           if (updateNode(*found->second, node)) {
             continue;
           }
-          // Another kind holds this id: delete it (its scene or parent owns it) before building anew.
-          delete found->second;
+          // If already held elsewhere, delete the other one before adding.
+          deleteNode(found->second, scope);
         }
         buildNode(node, scope);
       }
+      syncConduits(block.conduits, scope);
     }
 
     /** Updates item to show decl if it is of the kind of decl.
@@ -136,7 +196,8 @@ namespace fluir::editor::diagram {
 
   void sync(const pt::ParseTree& tree, ModuleScene& scene) {
     auto items = getDirectChildren(scene.items(), nullptr);
-    removeMissing(items, tree.declarations);
+    // The scene owns each through a raw pointer: delete is how to remove it early
+    removeMissing(items, tree.declarations, [](FluirNode* item) { delete item; });
     for (const auto& [id, decl] : tree.declarations) {
       const auto found = items.find(id);
       if (found != items.end()) {

@@ -9,8 +9,8 @@
 #include <vector>
 
 #include "editor/commands/add_node.hpp"
-#include "editor/commands/delete_conduit.hpp"
 #include "editor/commands/delete_node.hpp"
+#include "editor/commands/legacy_delete_conduit.hpp"
 #include "editor/diagram/conduit.hpp"
 #include "editor/diagram/export.hpp"
 #include "editor/diagram/grid.hpp"
@@ -34,7 +34,7 @@ namespace fluir::editor {
       if (auto* node = dynamic_cast<diagram::FluirNode*>(selected)) {
         undoStack().push(new DeleteNode(*node));
       } else if (auto* conduit = dynamic_cast<diagram::Conduit*>(selected)) {
-        undoStack().push(new DeleteConduit(*conduit));
+        undoStack().push(new LegacyDeleteConduit(*conduit));
       }
       event->accept();
     }

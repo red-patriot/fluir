@@ -11,7 +11,7 @@
 #include <QPen>
 #include <utility>
 
-#include "editor/commands/delete_conduit.hpp"
+#include "editor/commands/legacy_delete_conduit.hpp"
 #include "editor/diagram/context_menu.hpp"
 #include "editor/scene/item_style.hpp"
 #include "editor/scene/module_scene.hpp"
@@ -42,8 +42,11 @@ namespace fluir::editor::diagram {
     attach();
   }
 
-  void Conduit::setSinks(std::vector<Terminal*> sinks) {
+  void Conduit::setSinks(std::vector<Terminal*> sinks) { setEnds(source_, std::move(sinks)); }
+
+  void Conduit::setEnds(Terminal* source, std::vector<Terminal*> sinks) {
     detach();
+    source_ = source;
     sinks_ = std::move(sinks);
     attach();
   }
@@ -89,7 +92,7 @@ namespace fluir::editor::diagram {
     scene()->clearSelection();
     setSelected(true);
     auto menu = std::make_unique<QMenu>();
-    addEntry(*menu, "Delete", [this] { ModuleScene::of(*this).undoStack().push(new DeleteConduit(*this)); });
+    addEntry(*menu, "Delete", [this] { ModuleScene::of(*this).undoStack().push(new LegacyDeleteConduit(*this)); });
     popUp(std::move(menu), event->screenPos());
   }
 

@@ -15,7 +15,7 @@ set(FLUIR_EDITOR_COMMANDS_TEST_SOURCES
     commands/add_node.test.cpp commands/delete_commands.test.cpp
     commands/port_commands.test.cpp commands/signature_commands.test.cpp
     commands/removed_element.test.cpp commands/scalar_commands.test.cpp
-    commands/set_location.test.cpp
+    commands/set_location.test.cpp commands/element_commands.test.cpp
 )
 
 set(FLUIR_EDITOR_DIAGRAM_TEST_SOURCES

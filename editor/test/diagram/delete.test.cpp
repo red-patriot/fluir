@@ -162,11 +162,15 @@ TEST(Delete, UndoingADeleteLetsAnEarlierEditUndo) {
   auto& binary = h.find<diagram::Binary>(2);
   const QPoint grip = h.aim(*Interaction::directChildren<diagram::MoveGrip>(binary).at(0));
   h.drag(grip, h.by(grip, 2, 1));
+  testutil::flushQueued();
   selectAndDelete(h, binary);
   ASSERT_EQ(h.stack().count(), 2);
 
   h.stack().undo();
+  testutil::flushQueued();
   h.stack().undo();
+  testutil::flushQueued();
 
+  EXPECT_EQ(h.doc().tree(), before);
   EXPECT_EQ(h.tree(), before);
 }

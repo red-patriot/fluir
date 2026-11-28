@@ -4,6 +4,7 @@
 #include <optional>
 #include <QPoint>
 #include <QPointF>
+#include <QSignalSpy>
 
 #include <gtest/gtest.h>
 
@@ -19,6 +20,8 @@
 #include "editor/diagram/port.hpp"
 #include "editor/diagram/return.hpp"
 #include "editor/diagram/unary.hpp"
+#include "editor/document/module_document.hpp"
+#include "editor/document/tree_path.hpp"
 #include "editor/view/draw/binary.hpp"
 #include "editor/view/draw/call.hpp"
 #include "editor/view/draw/comment.hpp"
@@ -36,7 +39,9 @@ namespace {
   namespace diagram = fluir::editor::diagram;
   namespace draw = fluir::editor::draw;
   using fluir::FlowGraphLocation;
+  using fluir::editor::elementAt;
   using fluir::editor::ResizeAxes;
+  using testutil::flushQueued;
   using testutil::Interaction;
   using testutil::routed;
 
@@ -181,21 +186,63 @@ TEST(ResizeGrip, AFunctionShrinksPastItsBodyWithoutMovingIt) {
 
 TEST(ResizeGrip, ReleasePushesOneUndoableCommandForTheWholeGesture) {
   Interaction h("read/top_level_comment_only.fl");
-  const fluir::pt::ParseTree before = h.tree();
-  const QPoint from = grabResize(h, h.find<diagram::Comment>(1));
+  auto& comment = h.find<diagram::Comment>(1);
+  const fluir::pt::ParseTree before = h.doc().tree();
+  const FlowGraphLocation start = comment.location();
+  const QPoint from = grabResize(h, comment);
 
   h.press(from);
   h.moveTo(h.by(from, 1, 1));
   h.moveTo(h.by(from, 3, 2));
   h.release(h.by(from, 3, 2));
-  const fluir::pt::ParseTree after = h.tree();
+  flushQueued();
+  const fluir::pt::ParseTree after = h.doc().tree();
 
   ASSERT_EQ(h.stack().count(), 1);
   EXPECT_NE(after, before);
   h.stack().undo();
-  EXPECT_EQ(h.tree(), before);
+  flushQueued();
+  EXPECT_EQ(h.doc().tree(), before);
+  EXPECT_EQ(comment.location(), start);
   h.stack().redo();
-  EXPECT_EQ(h.tree(), after);
+  flushQueued();
+  EXPECT_EQ(h.doc().tree(), after);
+  EXPECT_EQ(comment.location(), sizedBy(start, 3, 2));
+}
+
+TEST(ResizeGrip, ReleaseCommitsTheResizeToTheDocument) {
+  Interaction h("read/top_level_comment_only.fl");
+  auto& comment = h.find<diagram::Comment>(1);
+  const FlowGraphLocation start = comment.location();
+  const QPoint from = grabResize(h, comment);
+  QSignalSpy changed(&h.doc(), &fluir::editor::ModuleDocument::changed);
+
+  h.drag(from, h.by(from, 3, 2));
+  flushQueued();
+
+  EXPECT_EQ(changed.count(), 1);
+  const auto* element = elementAt<fluir::pt::Comment>(h.doc().tree(), {1});
+  ASSERT_NE(element, nullptr);
+  EXPECT_EQ(element->location, comment.location());
+  EXPECT_EQ(comment.location(), sizedBy(start, 3, 2));
+}
+
+TEST(ResizeGrip, UndoResizesAFunctionBack) {
+  Interaction h("read/simple_binary_expr.fl");
+  auto& function = h.find<diagram::Function>(1);
+  const FlowGraphLocation start = function.location();
+  const QPoint from = grabResize(h, function);
+  h.drag(from, h.by(from, 3, 2));
+  flushQueued();
+  ASSERT_EQ(function.location(), sizedBy(start, 3, 2));
+
+  h.stack().undo();
+  flushQueued();
+
+  EXPECT_EQ(function.location(), start);
+  const auto* element = elementAt<fluir::pt::FunctionDecl>(h.doc().tree(), {1});
+  ASSERT_NE(element, nullptr);
+  EXPECT_EQ(element->location, start);
 }
 
 TEST(ResizeGrip, AGestureThatEndsWhereItStartedPushesNothing) {

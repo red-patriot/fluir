@@ -2,16 +2,20 @@
 
 #include <QPoint>
 #include <QPointF>
+#include <QSignalSpy>
 
 #include <gtest/gtest.h>
 
 #include "compiler/models/location.hpp"
 #include "editor/diagram/binary.hpp"
 #include "editor/diagram/comment.hpp"
+#include "editor/diagram/conditional.hpp"
 #include "editor/diagram/conduit.hpp"
 #include "editor/diagram/constant.hpp"
 #include "editor/diagram/function.hpp"
 #include "editor/diagram/node.hpp"
+#include "editor/document/module_document.hpp"
+#include "editor/document/tree_path.hpp"
 #include "interaction.hpp"
 
 // A move grip drag moves its node live in whole grid units and pushes one command on release.
@@ -20,6 +24,8 @@ namespace {
 
   namespace diagram = fluir::editor::diagram;
   using fluir::FlowGraphLocation;
+  using fluir::editor::elementAt;
+  using testutil::flushQueued;
   using testutil::Interaction;
   using testutil::routed;
 
@@ -66,21 +72,79 @@ TEST(MoveGrip, SubUnitMotionCarriesOver) {
 TEST(MoveGrip, ReleasePushesOneUndoableCommandForTheWholeGesture) {
   Interaction h("read/simple_binary_expr.fl");
   auto& binary = h.find<diagram::Binary>(1);
-  const fluir::pt::ParseTree before = h.tree();
+  const fluir::pt::ParseTree before = h.doc().tree();
+  const FlowGraphLocation start = binary.location();
   const QPoint from = grabMove(h, binary);
 
   h.press(from);
   h.moveTo(h.by(from, 1, 0));
   h.moveTo(h.by(from, 2, 1));
   h.release(h.by(from, 2, 1));
-  const fluir::pt::ParseTree after = h.tree();
+  flushQueued();
+  const fluir::pt::ParseTree after = h.doc().tree();
 
   ASSERT_EQ(h.stack().count(), 1);
   EXPECT_NE(after, before);
   h.stack().undo();
-  EXPECT_EQ(h.tree(), before);
+  flushQueued();
+  EXPECT_EQ(h.doc().tree(), before);
+  EXPECT_EQ(binary.location(), start);
   h.stack().redo();
-  EXPECT_EQ(h.tree(), after);
+  flushQueued();
+  EXPECT_EQ(h.doc().tree(), after);
+  EXPECT_EQ(binary.location(), movedBy(start, 2, 1));
+}
+
+TEST(MoveGrip, ReleaseCommitsTheMoveToTheDocument) {
+  Interaction h("read/simple_binary_expr.fl");
+  auto& binary = h.find<diagram::Binary>(1);
+  const FlowGraphLocation start = binary.location();
+  const QPoint from = grabMove(h, binary);
+  QSignalSpy changed(&h.doc(), &fluir::editor::ModuleDocument::changed);
+
+  h.drag(from, h.by(from, 2, 1));
+  flushQueued();
+
+  EXPECT_EQ(changed.count(), 1);
+  const auto* element = elementAt<fluir::pt::Binary>(h.doc().tree(), {1, 1});
+  ASSERT_NE(element, nullptr);
+  EXPECT_EQ(element->location, binary.location());
+  EXPECT_EQ(binary.location(), movedBy(start, 2, 1));
+}
+
+TEST(MoveGrip, UndoMovesAFunctionBack) {
+  Interaction h("read/simple_binary_expr.fl");
+  auto& function = h.find<diagram::Function>(1);
+  const FlowGraphLocation start = function.location();
+  const QPoint from = grabMove(h, function);
+  h.drag(from, h.by(from, 2, 1));
+  flushQueued();
+
+  h.stack().undo();
+  flushQueued();
+
+  EXPECT_EQ(function.location(), start);
+  const auto* element = elementAt<fluir::pt::FunctionDecl>(h.doc().tree(), {1});
+  ASSERT_NE(element, nullptr);
+  EXPECT_EQ(element->location, start);
+}
+
+TEST(MoveGrip, UndoMovesAConditionalBack) {
+  Interaction h("read/conditional_with_body.fl");
+  auto& conditional = h.find<diagram::Conditional>(2);
+  const FlowGraphLocation start = conditional.location();
+  const QPoint from = grabMove(h, conditional);
+  h.drag(from, h.by(from, 2, 1));
+  flushQueued();
+  ASSERT_EQ(conditional.location(), movedBy(start, 2, 1));
+
+  h.stack().undo();
+  flushQueued();
+
+  EXPECT_EQ(conditional.location(), start);
+  const auto* element = elementAt<fluir::pt::Conditional>(h.doc().tree(), {1, 2});
+  ASSERT_NE(element, nullptr);
+  EXPECT_EQ(element->location, start);
 }
 
 TEST(MoveGrip, AGestureThatEndsWhereItStartedPushesNothing) {
@@ -125,6 +189,7 @@ TEST(MoveGrip, ConduitsFollowAMovedNode) {
   EXPECT_TRUE(routed(conduit)) << "after release";
 
   h.stack().undo();
+  flushQueued();
   EXPECT_TRUE(routed(conduit)) << "after undo";
 }
 

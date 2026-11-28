@@ -42,6 +42,12 @@ namespace fluir::editor::diagram {
       }
     }
 
+    void place(FluirNode& item, const FlowGraphLocation& location) {
+      if (item.location() != location) {
+        item.setLocation(location);
+      }
+    }
+
     void syncBlock(const pt::Block& block, const Scope& scope) {
       const auto items = getDirectChildren(scope.childItems(), &scope);
       for (const auto& [id, node] : block.nodes) {
@@ -58,6 +64,7 @@ namespace fluir::editor::diagram {
                      [&](const pt::Comment& n) { update<Comment>(item, n); },
                      [&](const pt::Conditional& n) {
                        if (const auto* conditional = dynamic_cast<Conditional*>(&item)) {
+                         place(item, n.location);
                          syncBlock(*n.thenScope, *conditional->thenBranch());
                          syncBlock(*n.elseScope, *conditional->elseBranch());
                        }
@@ -81,6 +88,7 @@ namespace fluir::editor::diagram {
                    [&](const pt::Comment& c) { update<Comment>(item, c); },
                    [&](const pt::FunctionDecl& fn) {
                      if (const auto* function = dynamic_cast<Function*>(&item)) {
+                       place(item, fn.location);
                        syncBlock(fn.body, *function->body());
                      }
                    },

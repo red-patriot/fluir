@@ -1,5 +1,6 @@
 #include "editor/commands/add_node.hpp"
 
+#include <memory>
 #include <optional>
 #include <QGraphicsItem>
 #include <stdexcept>
@@ -9,7 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
-#include "editor/commands/place_node.hpp"
+#include "editor/commands/set_location.hpp"
 #include "editor/core/intelligence.hpp"
 #include "editor/diagram/conditional.hpp"
 #include "editor/diagram/function.hpp"
@@ -26,6 +27,7 @@ namespace {
   namespace pt = fluir::pt;
   using fluir::editor::AddNode;
   using fluir::editor::Vec2i;
+  using testutil::flushQueued;
   using testutil::Interaction;
 
   constexpr Vec2i kAt{3, 4};
@@ -160,14 +162,19 @@ TEST(AddNode, RedoBringsBackTheSameItem) {
   auto& added = childNode(*function.body(), id);
   fluir::FlowGraphLocation moved = added.location();
   moved.x += 5;
-  h.stack().push(new fluir::editor::PlaceNode(added, added.location(), moved));
+  h.doc().push(std::make_unique<fluir::editor::SetLocation>(diagram::fullIdOf(added), moved));
+  flushQueued();
   const pt::ParseTree after = h.tree();
+  ASSERT_EQ(h.doc().tree(), after);
 
   h.stack().undo();
+  flushQueued();
   h.stack().undo();
   h.stack().redo();
   h.stack().redo();
+  flushQueued();
 
+  EXPECT_EQ(h.doc().tree(), after);
   EXPECT_EQ(h.tree(), after);
   EXPECT_EQ(&childNode(*function.body(), id), &added);
 }

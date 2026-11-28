@@ -10,6 +10,7 @@
 #include "editor/diagram/comment.hpp"
 #include "editor/diagram/conditional.hpp"
 #include "editor/diagram/constant.hpp"
+#include "editor/diagram/function.hpp"
 #include "editor/diagram/shape/line_edit.hpp"
 #include "editor/document/tree_path.hpp"
 #include "interaction.hpp"
@@ -121,6 +122,48 @@ TEST(Sync, MovesAnUpdatedLeaf) {
   EXPECT_EQ(&h.find<diagram::Constant>(1), &constant);
   EXPECT_EQ(constant.data(), *next);
   EXPECT_EQ(constant.pos(), QPointF(next->location.x * h.unit(), next->location.y * h.unit()));
+}
+
+TEST(Sync, MovesAFunction) {
+  Interaction h("read/function_call.fl");
+  auto& function = h.find<diagram::Function>(1);
+  pt::ParseTree tree = h.tree();
+  auto* next = elementAt<pt::FunctionDecl>(tree, {1});
+  ASSERT_NE(next, nullptr);
+  next->location.x += 7;
+  next->location.y += 3;
+  next->location.width += 2;
+  next->location.height += 1;
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&h.find<diagram::Function>(1), &function);
+  EXPECT_EQ(function.location(), next->location);
+  EXPECT_EQ(function.pos(), QPointF(next->location.x * h.unit(), next->location.y * h.unit()));
+}
+
+TEST(Sync, MovesAConditional) {
+  Interaction h("read/conditional_with_body.fl");
+  auto& conditional = h.find<diagram::Conditional>(2);
+  auto* thenConstant = getConstant(*conditional.thenBranch(), 2);
+  auto* elseConstant = getConstant(*conditional.elseBranch(), 2);
+  ASSERT_NE(nullptr, thenConstant);
+  ASSERT_NE(nullptr, elseConstant);
+  pt::ParseTree tree = h.tree();
+  auto* next = elementAt<pt::Conditional>(tree, {1, 2});
+  ASSERT_NE(nullptr, next);
+  next->location.x += 7;
+  next->location.y += 3;
+  next->location.width += 2;
+  next->location.height += 1;
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&h.find<diagram::Conditional>(2), &conditional);
+  EXPECT_EQ(conditional.location(), next->location);
+  EXPECT_EQ(conditional.pos(), QPointF(next->location.x * h.unit(), next->location.y * h.unit()));
+  EXPECT_EQ(getConstant(*conditional.thenBranch(), 2), thenConstant);
+  EXPECT_EQ(getConstant(*conditional.elseBranch(), 2), elseConstant);
 }
 
 TEST(Sync, LeavesUntouchedLeavesAlone) {

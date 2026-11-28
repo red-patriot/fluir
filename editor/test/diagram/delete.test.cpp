@@ -160,7 +160,7 @@ TEST(Delete, UndoingADeleteLetsAnEarlierEditUndo) {
   Interaction h("interaction/fan_out.fl");
   const fluir::pt::ParseTree before = h.tree();
   auto& binary = h.find<diagram::Binary>(2);
-  const QPoint grip = h.aim(Interaction::part<diagram::MoveGrip>(binary));
+  const QPoint grip = h.aim(*Interaction::directChildren<diagram::MoveGrip>(binary).at(0));
   h.drag(grip, h.by(grip, 2, 1));
   selectAndDelete(h, binary);
   ASSERT_EQ(h.stack().count(), 2);

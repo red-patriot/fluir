@@ -79,6 +79,9 @@ namespace fluir::editor::diagram {
     /** Moves each part named in `labels` onto its rect. */
     void placeFields(const std::vector<FieldLabel>& labels);
 
+    /** Returns the rect trimmed such that it is nonoverlapping with other children of the item */
+    Rect trimOverlaps(const Rect& rect, const QGraphicsItem& item) const;
+
     const EditorContext& ctx_;
 
    private:
@@ -89,14 +92,15 @@ namespace fluir::editor::diagram {
     virtual void write(Field field, std::string_view text);
 
     void place();
-    /** `rect`, in `parent`'s coordinates nonoverlapping with other elements. */
-    Rect trimOverlaps(const Rect& rect, const QGraphicsItem& parent) const;
     std::vector<FieldPart*> fieldParts() const;
 
     MoveGrip* moveGrip_ = nullptr;
     ResizeGrip* resizeGrip_ = nullptr;
     SelectionOutline* outline_ = nullptr;
   };
+
+  /** The full ID of the given node. */
+  fluir::FullID fullIdOf(const FluirNode& node);
 
 }  // namespace fluir::editor::diagram
 

@@ -18,8 +18,12 @@ set(FLUIR_EDITOR_COMMANDS_TEST_SOURCES
 )
 
 set(FLUIR_EDITOR_DIAGRAM_TEST_SOURCES
+    diagram/binary.test.cpp
     diagram/branch_arrow.test.cpp
     diagram/build.test.cpp
+    diagram/call.test.cpp
+    diagram/comment.test.cpp
+    diagram/constant.test.cpp
     diagram/field_view.test.cpp
     diagram/completion.test.cpp
     diagram/conduit_drag.test.cpp
@@ -42,7 +46,7 @@ set(FLUIR_EDITOR_DIAGRAM_TEST_SOURCES
     diagram/shape/toggle.test.cpp
     diagram/show.test.cpp
     diagram/sync.test.cpp
-    diagram/toggle.test.cpp
+    diagram/unary.test.cpp
 )
 
 set(FLUIR_EDITOR_DOCUMENT_TEST_SOURCES

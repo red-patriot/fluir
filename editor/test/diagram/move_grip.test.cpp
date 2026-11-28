@@ -24,7 +24,7 @@ namespace {
   using testutil::routed;
 
   QPoint grabMove(Interaction& h, diagram::FluirNode& node) {
-    return h.aim(Interaction::part<diagram::MoveGrip>(node));
+    return h.aim(*Interaction::directChildren<diagram::MoveGrip>(node).at(0));
   }
 
   FlowGraphLocation movedBy(FlowGraphLocation location, int x, int y) {

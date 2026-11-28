@@ -13,7 +13,7 @@ namespace {
   using testutil::Interaction;
 
   void pressArrow(Interaction& h, const diagram::Conditional& conditional) {
-    h.click(h.aim(Interaction::part<diagram::BranchArrow>(conditional)));
+    h.click(h.aim(*Interaction::directChildren<diagram::BranchArrow>(conditional).at(0)));
   }
 
 }  // namespace

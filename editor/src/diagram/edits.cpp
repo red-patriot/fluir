@@ -18,6 +18,4 @@ namespace fluir::editor::diagram {
     popUp(std::move(menu), screenPos);
   }
 
-  void flip(EditTarget& target) { target.commit(target.current() == "true" ? "false" : "true"); }
-
 }  // namespace fluir::editor::diagram

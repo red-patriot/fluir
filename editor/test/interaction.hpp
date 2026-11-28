@@ -2,6 +2,7 @@
 #define FLUIR_EDITOR_TEST_INTERACTION_HPP
 
 #include <optional>
+#include <QAction>
 #include <QApplication>
 #include <QContextMenuEvent>
 #include <QCoreApplication>
@@ -30,6 +31,7 @@
 #include "editor/diagram/move_grip.hpp"
 #include "editor/diagram/node.hpp"
 #include "editor/diagram/terminal.hpp"
+#include "editor/document/module_document.hpp"
 #include "editor/scene/graph_view.hpp"
 #include "editor/scene/module_scene.hpp"
 #include "fixture_loader.hpp"
@@ -71,6 +73,7 @@ namespace testutil {
       return *static_cast<fluir::editor::ModuleScene*>(page_.findChild<fluir::editor::GraphView*>()->scene());
     }
     QUndoStack& stack() { return page_.undoStack(); }
+    fluir::editor::ModuleDocument& doc() { return page_.document(); }
     fluir::pt::ParseTree tree() { return fluir::editor::diagram::exportTree(scene()); }
 
     /** The one item of type `T` with `id`. */
@@ -88,19 +91,16 @@ namespace testutil {
       return *found.front();
     }
 
-    /** `owner`'s one direct child of type `T`. */
+    /** The direct children of `item` of type `T`, in child order. */
     template <typename T>
-    static T& part(const QGraphicsItem& owner) {
+    static std::vector<T*> directChildren(const QGraphicsItem& item) {
       std::vector<T*> found;
-      for (QGraphicsItem* child : owner.childItems()) {
+      for (QGraphicsItem* child : item.childItems()) {
         if (auto* t = dynamic_cast<T*>(child)) {
           found.push_back(t);
         }
       }
-      if (found.size() != 1) {
-        throw std::logic_error("expected one part of the requested type");
-      }
-      return *found.front();
+      return found;
     }
 
     /** Centers the view on scene point `target` and returns where it lands on the viewport. */
@@ -162,7 +162,7 @@ namespace testutil {
 
     /** Selects `node` with a click on its move grip. */
     void select(const fluir::editor::diagram::FluirNode& node) {
-      click(aim(part<fluir::editor::diagram::MoveGrip>(node)));
+      click(aim(*directChildren<fluir::editor::diagram::MoveGrip>(node).at(0)));
     }
 
     /** Opens `field` with a click, then replaces its text by typing `text` (no Enter). */
@@ -170,6 +170,23 @@ namespace testutil {
       click(aim(field));
       QTest::keyClick(&view(), Qt::Key_A, Qt::ControlModifier);
       QTest::keyClicks(&view(), text);
+    }
+
+    /** Clicks `item` to open its menu, then picks `entry`. */
+    void choose(const QGraphicsItem& item, const QString& entry) {
+      click(aim(item));
+      if (QMenu* menu = popup()) {
+        for (QAction* action : menu->actions()) {
+          if (action->text() == entry) {
+            action->trigger();
+            if (QMenu* open = popup()) {
+              open->close();
+            }
+            return;
+          }
+        }
+      }
+      throw std::logic_error("no such menu entry");
     }
 
     /** The open popup menu, or null. */

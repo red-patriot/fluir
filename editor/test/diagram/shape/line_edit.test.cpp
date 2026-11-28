@@ -150,6 +150,20 @@ TEST(TestShapeLineEdit, CommitsOnShiftEnter) {
   EXPECT_FALSE(h.field.hasFocus());
 }
 
+TEST(TestShapeLineEdit, DraftEditPersistsAcrossRefresh) {
+  Harness h;
+
+  h.typeInto(h.field, "42");
+  h.fake.value = "7";
+  h.field.refresh();
+
+  EXPECT_TRUE(h.field.hasFocus());
+  EXPECT_EQ(h.field.toPlainText(), "42");
+  h.clickAway();
+  EXPECT_EQ(h.fake.sets, 1);
+  EXPECT_EQ(h.fake.value, "42");
+}
+
 // TODO DM
 TEST(TestShapeLineEdit, ItsBoundsStayThePlacedRectHoweverLongTheText) {
   Harness h;

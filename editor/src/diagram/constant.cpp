@@ -1,37 +1,71 @@
 #include "editor/diagram/constant.hpp"
 
-#include <algorithm>
-#include <cctype>
+#include <memory>
 #include <QPainter>
 #include <string>
 #include <utility>
 #include <variant>
 
+#include "editor/commands/set_constant_value.hpp"
 #include "editor/core/literal_text.hpp"
 #include "editor/diagram/terminal.hpp"
 #include "editor/scene/item_style.hpp"
+#include "editor/scene/module_scene.hpp"
 #include "editor/view/draw/constant.hpp"
 
 namespace fluir::editor::diagram {
+
   Constant::Constant(pt::Constant data, const EditorContext& ctx, QGraphicsItem* parent) :
     FluirNode(ctx, parent),
     data_(std::move(data)),
-    terminals_(addTerminals(*this, draw::anchors(data_, frame(), ctx.layout), ctx)) {
-    addFields(draw::labels(data_, frame(), ctx.layout), *this);
+    terminals_(addTerminals(*this, draw::anchors(data_, frame(), ctx.layout), ctx)),
+    field_(addField()) {
     init(draw::resizePart(data_));
+    arrange();
+  }
+
+  std::variant<shape::Toggle*, shape::LineEdit*> Constant::addField() {
+    const auto set = [this](std::string value) {
+      ModuleScene::of(*this).execute(std::make_unique<SetConstantValue>(fullIdOf(*this), std::move(value)));
+    };
+    if (data_.typeTag == pt::Constant::BOOL) {
+      return new shape::Toggle({.get = [this] { return data_.value == "true"; },
+                                .set = [set](bool value) { set(value ? "true" : "false"); },
+                                .onClick = [this] { selectAlone(); }},
+                               ctx_,
+                               *this);
+    }
+    return new shape::LineEdit({.get = [this] { return data_.value; },
+                                .set = set,
+                                // TODO: Handle string that isn't the right format
+                                .accepts = [this](const std::string& text) { return isValid(data_.typeTag, text); },
+                                .display = [this] { return renderLiteral(data_); },
+                                .onClick = [this] { selectAlone(); }},
+                               FieldLook::Text,
+                               ctx_,
+                               *this);
   }
 
   void Constant::show(const pt::Constant& data) {
     prepareGeometryChange();
     data_ = data;
     redisplay();
+    std::visit([](auto* field) { field->refresh(); }, field_);
   }
 
   Limits<Vec2i> Constant::sizeLimits() const { return draw::sizeLimits(data_); }
 
   void Constant::arrange() {
     moveTerminals(terminals_, draw::anchors(data_, frame(), ctx_.layout));
-    placeFields(draw::labels(data_, frame(), ctx_.layout));
+    Rect rect;
+    if (data_.typeTag == pt::Constant::BOOL) {
+      rect = draw::boolToggleRect(frame(), ctx_.layout);
+    } else if (data_.typeTag == pt::Constant::STR) {
+      rect = textBelowHeader(frame(), ctx_.layout);
+    } else {
+      rect = splitLabel(frame(), literalTypeName(data_), ctx_.layout).text;
+    }
+    std::visit([&](auto* field) { field->place(trimOverlaps(rect, *this)); }, field_);
   }
 
   void Constant::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*) {
@@ -47,32 +81,4 @@ namespace fluir::editor::diagram {
     }
   }
 
-  std::string Constant::text(Field field) const {
-    if (data_.typeTag == pt::Constant::BOOL) {
-      return field.kind == Field::Kind::Bool ? data_.value : "";
-    }
-    return field.kind == Field::Kind::Literal ? data_.value : "";
-  }
-
-  std::string Constant::displayText(Field field) const {
-    if (data_.typeTag != pt::Constant::BOOL && field.kind == Field::Kind::Literal) {
-      return renderLiteral(data_);
-    }
-    return text(field);
-  }
-
-  bool Constant::accepts(Field field, std::string_view text) const {
-    if (data_.typeTag == pt::Constant::BOOL) {
-      return field.kind == Field::Kind::Bool && (text == "true" || text == "false");
-    }
-    if (field.kind != Field::Kind::Literal) {
-      return false;
-    }
-    return isValid(data_.typeTag, text);  // TODO: Handle string that isn't the right format
-  }
-
-  void Constant::write(Field field, std::string_view text) {
-    // TODO: Handle string that isn't the right format for its type
-    data_.value = text;
-  }
 }  // namespace fluir::editor::diagram

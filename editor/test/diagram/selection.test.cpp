@@ -131,8 +131,8 @@ TEST(Selection, APressInAConduitsBoundsButOffItsLinesMissesIt) {
 TEST(Selection, GripsShowWhetherOrNotTheirNodeIsSelected) {
   Interaction h("read/simple_binary_expr.fl");
   auto& constant = h.find<diagram::Constant>(2);
-  const auto& move = Interaction::part<diagram::MoveGrip>(constant);
-  const auto& resize = Interaction::part<diagram::ResizeGrip>(constant);
+  const auto& move = *Interaction::directChildren<diagram::MoveGrip>(constant).at(0);
+  const auto& resize = *Interaction::directChildren<diagram::ResizeGrip>(constant).at(0);
   EXPECT_TRUE(move.isVisible());
   EXPECT_TRUE(resize.isVisible());
 
@@ -146,10 +146,10 @@ TEST(Selection, APressOnAGripSelectsItsNode) {
   auto& constant = h.find<diagram::Constant>(2);
   h.click(h.body(h.find<diagram::Constant>(3)));
 
-  h.click(h.aim(Interaction::part<diagram::MoveGrip>(constant)));
+  h.click(h.aim(*Interaction::directChildren<diagram::MoveGrip>(constant).at(0)));
   EXPECT_EQ(h.scene().selectedItems(), only(constant));
 
   h.click(h.body(h.find<diagram::Constant>(3)));
-  h.click(h.aim(Interaction::part<diagram::ResizeGrip>(constant)));
+  h.click(h.aim(*Interaction::directChildren<diagram::ResizeGrip>(constant).at(0)));
   EXPECT_EQ(h.scene().selectedItems(), only(constant));
 }

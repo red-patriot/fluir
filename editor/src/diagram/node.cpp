@@ -18,7 +18,6 @@
 #include "editor/diagram/resize_grip.hpp"
 #include "editor/diagram/scope.hpp"
 #include "editor/diagram/selection_outline.hpp"
-#include "editor/diagram/toggle.hpp"
 #include "editor/scene/module_scene.hpp"
 #include "editor/view/draw/draw_utils.hpp"
 
@@ -124,9 +123,7 @@ namespace fluir::editor::diagram {
     for (const FieldLabel& label : labels) {
       FieldKey keyed = key ? key(label.field) : [field = label.field] { return field; };
       FieldPart* part = nullptr;
-      if (label.field.kind == Field::Kind::Bool) {
-        part = new Toggle(*this, std::move(keyed), ctx_, parent);
-      } else if (isChoice(label.field.kind)) {
+      if (isChoice(label.field.kind)) {
         part = new FieldView(*this, std::move(keyed), label.look, pick, ctx_, parent);
       } else {
         part = new FieldText(*this, std::move(keyed), label.look, ctx_, parent);
@@ -181,6 +178,13 @@ namespace fluir::editor::diagram {
     if (resizeGrip_ != nullptr) {
       resizeGrip_->place(frame());
     }
+  }
+
+  fluir::FullID fullIdOf(const FluirNode& node) {
+    const auto* scope = dynamic_cast<const Scope*>(node.parentItem());
+    fluir::FullID path = scope == nullptr ? fluir::FullID{} : pathOf(*scope);
+    path.push_back(node.id());
+    return path;
   }
 
 }  // namespace fluir::editor::diagram

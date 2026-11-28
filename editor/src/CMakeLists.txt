@@ -115,7 +115,6 @@ set(FLUIR_EDITOR_DIAGRAM_SOURCES
     "diagram/shape/toggle.cpp"
     "diagram/sync.cpp"
     "diagram/terminal.cpp"
-    "diagram/toggle.cpp"
     "diagram/unary.cpp"
 )
 

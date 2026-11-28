@@ -49,15 +49,6 @@ namespace fluir::editor::draw {
     return {world.x + TOGGLE_PAD, world.y + (world.h - side) / 2, side, side};
   }
 
-  std::vector<FieldLabel> labels(const pt::Constant& n, const Rect& world, const EditorContext::Layout& layout) {
-    if (n.typeTag == pt::Constant::BOOL) {
-      return {FieldLabel{.field = {.kind = Field::Kind::Bool}, .rect = boolToggleRect(world, layout)}};
-    }
-    std::string name{literalTypeName(n)};
-    auto rect = n.typeTag == pt::Constant::STR ? textBelowHeader(world, layout) : splitLabel(world, name, layout).text;
-    return {FieldLabel{.field = {.kind = Field::Kind::Literal}, .rect = rect}};
-  }
-
   Limits<Vec2i> sizeLimits(const pt::Constant& c) {
     switch (c.typeTag) {
       case pt::Constant::BOOL:

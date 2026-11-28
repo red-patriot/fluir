@@ -13,8 +13,8 @@
 
 #include "editor/core/choices.hpp"
 #include "editor/core/field.hpp"
-#include "editor/diagram/binary.hpp"
 #include "editor/diagram/edit_target.hpp"
+#include "editor/diagram/function.hpp"
 #include "interaction.hpp"
 
 // Edits work on any EditTarget, so any item can host them. A FieldTarget edits one field of a node through SetField.
@@ -25,7 +25,7 @@ namespace {
   using fluir::editor::Field;
   using testutil::Interaction;
 
-  constexpr Field kOperator{Field::Kind::Operator};
+  constexpr Field TYPE_FIELD{Field::Kind::ParamType, 0};
 
   // A target that offers `offered` and records what is committed to it.
   struct Recorder : diagram::EditTarget {
@@ -80,41 +80,28 @@ TEST(Pick, DismissingCommitsNothing) {
   EXPECT_TRUE(target.commits.empty());
 }
 
-TEST(Flip, CommitsTheOppositeBool) {
-  Recorder off;
-  off.value = "false";
-  Recorder on;
-  on.value = "true";
+TEST(TestFieldTarget, ReadsValidatesNodeFields) {
+  Interaction h("read/function_with_input_only.fl");
+  auto& function = h.find<diagram::Function>(1);
+  const diagram::FieldTarget target(function, [] { return TYPE_FIELD; });
 
-  diagram::flip(off);
-  diagram::flip(on);
-
-  EXPECT_EQ(off.commits, std::vector<std::string>{"true"});
-  EXPECT_EQ(on.commits, std::vector<std::string>{"false"});
+  EXPECT_EQ(target.current(), function.text(TYPE_FIELD));
+  EXPECT_EQ(target.options(), fluir::editor::builtinTypes());
+  EXPECT_TRUE(target.validate("F64"));
+  EXPECT_FALSE(target.validate("Widget"));
 }
 
-TEST(FieldTarget, ReadsValidatesAndOffersItsNodesField) {
-  Interaction h("read/simple_binary_expr.fl");
-  auto& binary = h.find<diagram::Binary>(1);
-  const diagram::FieldTarget target(binary, [] { return kOperator; });
-
-  EXPECT_EQ(target.current(), binary.text(kOperator));
-  EXPECT_EQ(target.options(), fluir::editor::binaryOperators());
-  EXPECT_TRUE(target.validate("*"));
-  EXPECT_FALSE(target.validate("not an operator"));
-}
-
-TEST(FieldTarget, CommitPushesOneUndoableSetFieldAndNothingForTheSameValue) {
-  Interaction h("read/simple_binary_expr.fl");
-  auto& binary = h.find<diagram::Binary>(1);
-  diagram::FieldTarget target(binary, [] { return kOperator; });
+TEST(TestFieldTarget, CommitSetsFieldIfDifferent) {
+  Interaction h("read/function_with_input_only.fl");
+  auto& function = h.find<diagram::Function>(1);
+  diagram::FieldTarget target(function, [] { return TYPE_FIELD; });
   const fluir::pt::ParseTree before = h.tree();
 
   target.commit(target.current());
   EXPECT_EQ(h.stack().count(), 0);
 
-  target.commit("*");
-  EXPECT_EQ(binary.text(kOperator), "*");
+  target.commit("F64");
+  EXPECT_EQ(function.text(TYPE_FIELD), "F64");
   ASSERT_EQ(h.stack().count(), 1);
   h.stack().undo();
   EXPECT_EQ(h.tree(), before);

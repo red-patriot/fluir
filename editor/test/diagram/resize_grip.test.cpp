@@ -41,7 +41,7 @@ namespace {
   using testutil::routed;
 
   QPoint grabResize(Interaction& h, diagram::FluirNode& node) {
-    return h.aim(Interaction::part<diagram::ResizeGrip>(node));
+    return h.aim(*Interaction::directChildren<diagram::ResizeGrip>(node).at(0));
   }
 
   FlowGraphLocation sizedBy(FlowGraphLocation location, int w, int h) {

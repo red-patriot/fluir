@@ -27,9 +27,6 @@ namespace fluir::editor::draw {
    *  too narrow to hold it. */
   Rect boolToggleRect(const Rect& world, const EditorContext::Layout& layout);
 
-  /** A bool's toggle square, or any other literal's text after its type tag. */
-  std::vector<FieldLabel> labels(const pt::Constant& node, const Rect& world, const EditorContext::Layout& layout);
-
 }  // namespace fluir::editor::draw
 
 #endif

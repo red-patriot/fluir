@@ -112,7 +112,7 @@ TEST(ContextMenu, AFunctionsHeaderSelectsItAndOffersItsEdits) {
 TEST(ContextMenu, AFunctionsMoveGripOpensTheSameMenu) {
   Interaction h{"interaction/wired_function.fl"};
 
-  h.contextClick(h.aim(Interaction::part<diagram::MoveGrip>(h.find<diagram::Function>(1))));
+  h.contextClick(h.aim(*Interaction::directChildren<diagram::MoveGrip>(h.find<diagram::Function>(1)).at(0)));
 
   ASSERT_NE(Interaction::popup(), nullptr);
   EXPECT_EQ(entries(*Interaction::popup()), (QStringList{"Add parameter", "Add return", "Delete"}));

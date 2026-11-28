@@ -10,7 +10,6 @@
 #include "editor/scene/item_style.hpp"
 
 namespace fluir::editor::diagram::shape {
-
   TextField::TextField(
     Callbacks callbacks, bool multiline, FieldLook look, const EditorContext& ctx, QGraphicsItem& parent) :
     QGraphicsTextItem(&parent), ctx_(ctx), callbacks_(std::move(callbacks)), multiline_(multiline) {
@@ -26,6 +25,9 @@ namespace fluir::editor::diagram::shape {
   }
 
   void TextField::refresh() {
+    if (hasFocus()) {
+      return;  // Preserve the active draft
+    }
     setPlainText(QString::fromStdString(callbacks_.display ? callbacks_.display() : callbacks_.get()));
   }
 
@@ -116,5 +118,4 @@ namespace fluir::editor::diagram::shape {
     cursor.select(QTextCursor::Document);
     setTextCursor(cursor);
   }
-
 }  // namespace fluir::editor::diagram::shape

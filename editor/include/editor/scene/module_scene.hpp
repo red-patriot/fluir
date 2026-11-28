@@ -1,6 +1,7 @@
 #ifndef FLUIR_EDITOR_SCENE_MODULE_SCENE_HPP
 #define FLUIR_EDITOR_SCENE_MODULE_SCENE_HPP
 
+#include <memory>
 #include <QGraphicsItem>
 #include <QGraphicsScene>
 #include <QUndoStack>
@@ -8,6 +9,7 @@
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
 #include "editor/core/editor_context.hpp"
 #include "editor/core/intelligence.hpp"
+#include "editor/document/doc_command.hpp"
 #include "editor/document/module_document.hpp"
 
 namespace fluir::editor {
@@ -29,6 +31,8 @@ namespace fluir::editor {
 
     const EditorContext& context() const { return ctx_; }
     QUndoStack& undoStack() const { return doc_.undoStack(); }
+    /** Executes the given command on the current document. */
+    void execute(std::unique_ptr<DocCommand> command);
     const pt::ParseTree& tree() const { return doc_.tree(); }
     const Intelligence& intelligence() const { return intelligence_; }
 

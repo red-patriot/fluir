@@ -5,29 +5,29 @@
 #include <gtest/gtest.h>
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
-#include "editor/core/field.hpp"
 #include "editor/core/scope_path.hpp"
 #include "editor/diagram/call.hpp"
 #include "editor/diagram/comment.hpp"
 #include "editor/diagram/conditional.hpp"
 #include "editor/diagram/constant.hpp"
-#include "editor/diagram/field_text.hpp"
+#include "editor/diagram/shape/line_edit.hpp"
 #include "editor/document/tree_path.hpp"
 #include "interaction.hpp"
 
 namespace diagram = fluir::editor::diagram;
 namespace pt = fluir::pt;
+namespace shape = fluir::editor::diagram::shape;
 using fluir::editor::elementAt;
-using fluir::editor::Field;
 using testutil::Interaction;
 
 namespace {
-  const Field LITERAL{.kind = Field::Kind::Literal};
-  const Field TARGET{.kind = Field::Kind::Target};
-
-  std::string shown(const diagram::FluirNode& node, Field field) {
-    return Interaction::fieldOf<diagram::FieldText>(node, field).toPlainText().toStdString();
+  /** The target field of the call. */
+  shape::LineEdit& targetOf(const diagram::Call& call) {
+    return *Interaction::directChildren<shape::LineEdit>(call).at(0);
   }
+
+  /** The name of the call's target. */
+  std::string targetName(const diagram::Call& call) { return targetOf(call).toPlainText().toStdString(); }
 
   /** The constant with `id` directly inside `scope`. */
   diagram::Constant* getConstant(const diagram::Scope& scope, fluir::ID id) {
@@ -53,7 +53,7 @@ TEST(Sync, UpdatesALeafInAFunctionBody) {
 
   EXPECT_EQ(&h.find<diagram::Call>(3), &call);
   EXPECT_EQ(call.data(), *next);
-  EXPECT_EQ(shown(call, TARGET), "sub");
+  EXPECT_EQ(targetName(call), "sub");
 }
 
 TEST(Sync, UpdatesATopLevelComment) {
@@ -145,12 +145,12 @@ TEST(Sync, KeepsADraftInAnUntouchedField) {
   auto* next = elementAt<pt::Constant>(tree, {1, 1});
   ASSERT_NE(next, nullptr);
   next->value = "99";
-  h.typeInto(Interaction::fieldOf<diagram::FieldText>(drafted, TARGET), "draft");
-  ASSERT_EQ(shown(drafted, TARGET), "draft");
+  h.typeInto(targetOf(drafted), "draft");
+  ASSERT_EQ(targetName(drafted), "draft");
 
   diagram::sync(tree, h.scene());
 
-  EXPECT_EQ(shown(drafted, TARGET), "draft");
+  EXPECT_EQ(targetName(drafted), "draft");
 }
 
 TEST(Sync, SkipsAnIdWithNoItem) {

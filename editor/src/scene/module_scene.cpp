@@ -19,6 +19,8 @@
 
 namespace fluir::editor {
 
+  void ModuleScene::execute(std::unique_ptr<DocCommand> command) { doc_.push(std::move(command)); }
+
   void ModuleScene::keyPressEvent(QKeyEvent* event) {
     QGraphicsScene::keyPressEvent(event);
     if (event->isAccepted()) {

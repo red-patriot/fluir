@@ -10,9 +10,6 @@ namespace fluir::editor::diagram {
   /** Pops a menu of `target`'s options at `screenPos`; picking one commits it. `target` must outlive the menu. */
   void pick(EditTarget& target, QPoint screenPos);
 
-  /** Commits the opposite of `target`'s bool value. */
-  void flip(EditTarget& target);
-
 }  // namespace fluir::editor::diagram
 
 #endif

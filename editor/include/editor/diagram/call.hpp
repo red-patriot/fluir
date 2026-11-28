@@ -1,9 +1,12 @@
 #ifndef FLUIR_EDITOR_DIAGRAM_CALL_HPP
 #define FLUIR_EDITOR_DIAGRAM_CALL_HPP
 
+#include <vector>
+
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
 #include "editor/core/editor_context.hpp"
 #include "editor/diagram/node.hpp"
+#include "editor/diagram/shape/line_edit.hpp"
 #include "editor/diagram/terminal.hpp"
 
 namespace fluir::editor::diagram {
@@ -19,18 +22,18 @@ namespace fluir::editor::diagram {
     /** Displays the given data. */
     void show(const pt::Call& data);
     Limits<Vec2i> sizeLimits() const override;
-    std::string text(Field field) const override;
-    bool accepts(Field field, std::string_view text) const override;
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
    private:
     void storeLocation(const FlowGraphLocation& location) override { data_.location = location; }
     void arrange() override;
-    void write(Field field, std::string_view text) override;
+    void addFields();
 
     pt::Call data_;
     Terminals terminals_;
+    shape::LineEdit* target_;            /**< The field containing the function to call */
+    std::vector<shape::LineEdit*> args_; /**< The arguments of the call */
   };
 
 }  // namespace fluir::editor::diagram

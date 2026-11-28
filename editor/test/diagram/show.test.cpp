@@ -5,16 +5,16 @@
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
 #include "compiler/models/operator.hpp"
-#include "editor/core/field.hpp"
 #include "editor/core/literal_text.hpp"
 #include "editor/diagram/binary.hpp"
 #include "editor/diagram/call.hpp"
 #include "editor/diagram/comment.hpp"
 #include "editor/diagram/constant.hpp"
 #include "editor/diagram/export.hpp"
-#include "editor/diagram/field_text.hpp"
-#include "editor/diagram/field_view.hpp"
-#include "editor/diagram/toggle.hpp"
+#include "editor/diagram/shape/choice.hpp"
+#include "editor/diagram/shape/line_edit.hpp"
+#include "editor/diagram/shape/text_edit.hpp"
+#include "editor/diagram/shape/toggle.hpp"
 #include "editor/diagram/unary.hpp"
 #include "editor/view/draw/call.hpp"
 #include "interaction.hpp"
@@ -22,16 +22,10 @@
 namespace diagram = fluir::editor::diagram;
 namespace draw = fluir::editor::draw;
 namespace pt = fluir::pt;
-using fluir::editor::Field;
+namespace shape = fluir::editor::diagram::shape;
 using testutil::Interaction;
 
 namespace {
-  const Field LITERAL{.kind = Field::Kind::Literal};
-  const Field BOOL{.kind = Field::Kind::Bool};
-  const Field TEXT{.kind = Field::Kind::Text};
-  const Field OPERATOR{.kind = Field::Kind::Operator};
-  const Field TARGET{.kind = Field::Kind::Target};
-
   const fluir::FlowGraphLocation LOCATION{.x = 40, .y = 33, .z = 7, .width = 14, .height = 9};
 }  // namespace
 
@@ -49,7 +43,7 @@ TEST(Show, ConstantShowsItsNewValueAndLocation) {
   EXPECT_EQ(constant.pos(), QPointF(LOCATION.x * unit, LOCATION.y * unit));
   EXPECT_EQ(constant.zValue(), LOCATION.z);
   EXPECT_EQ(constant.boundingRect().size(), QSizeF(LOCATION.width * unit, LOCATION.height * unit));
-  EXPECT_EQ(Interaction::fieldOf<diagram::FieldText>(constant, LITERAL).toPlainText().toStdString(),
+  EXPECT_EQ(Interaction::directChildren<shape::LineEdit>(constant).at(0)->toPlainText().toStdString(),
             fluir::editor::renderLiteral(next));
   EXPECT_EQ(&h.find<diagram::Constant>(3), &constant);
 }
@@ -57,7 +51,7 @@ TEST(Show, ConstantShowsItsNewValueAndLocation) {
 TEST(Show, ABoolConstantShowsItsToggledValue) {
   Interaction h("read/read_boolean.fl");
   auto& constant = h.find<diagram::Constant>(1);
-  auto& toggle = Interaction::fieldOf<diagram::Toggle>(constant, BOOL);
+  auto& toggle = *Interaction::directChildren<shape::Toggle>(constant).at(0);
   ASSERT_FALSE(toggle.value());
   pt::Constant next = constant.data();
   next.value = "true";
@@ -81,7 +75,7 @@ TEST(Show, CommentShowsItsNewText) {
   EXPECT_EQ(comment.pos(), QPointF(LOCATION.x * unit, LOCATION.y * unit));
   EXPECT_EQ(comment.zValue(), LOCATION.z);
   EXPECT_EQ(comment.boundingRect().size(), QSizeF(LOCATION.width * unit, LOCATION.height * unit));
-  EXPECT_EQ(Interaction::fieldOf<diagram::FieldText>(comment, TEXT).toPlainText().toStdString(), "goodbye");
+  EXPECT_EQ(Interaction::directChildren<shape::TextEdit>(comment).at(0)->toPlainText().toStdString(), "goodbye");
 }
 
 TEST(Show, BinaryShowsItsNewOperator) {
@@ -98,7 +92,7 @@ TEST(Show, BinaryShowsItsNewOperator) {
   EXPECT_EQ(binary.pos(), QPointF(LOCATION.x * unit, LOCATION.y * unit));
   EXPECT_EQ(binary.zValue(), LOCATION.z);
   EXPECT_EQ(binary.boundingRect().size(), QSizeF(LOCATION.width * unit, LOCATION.height * unit));
-  EXPECT_EQ(Interaction::fieldOf<diagram::FieldView>(binary, OPERATOR).text().toStdString(),
+  EXPECT_EQ(Interaction::directChildren<shape::Choice>(binary).at(0)->text().toStdString(),
             std::string(fluir::stringify(fluir::Operator::STAR)));
 }
 
@@ -116,7 +110,7 @@ TEST(Show, UnaryShowsItsNewOperator) {
   EXPECT_EQ(unary.pos(), QPointF(LOCATION.x * unit, LOCATION.y * unit));
   EXPECT_EQ(unary.zValue(), LOCATION.z);
   EXPECT_EQ(unary.boundingRect().size(), QSizeF(LOCATION.width * unit, LOCATION.height * unit));
-  EXPECT_EQ(Interaction::fieldOf<diagram::FieldView>(unary, OPERATOR).text().toStdString(),
+  EXPECT_EQ(Interaction::directChildren<shape::Choice>(unary).at(0)->text().toStdString(),
             std::string(fluir::stringify(fluir::Operator::BANG)));
 }
 
@@ -135,8 +129,8 @@ TEST(Show, CallShowsItsNewTargetAndArgumentName) {
   EXPECT_EQ(call.pos(), QPointF(LOCATION.x * unit, LOCATION.y * unit));
   EXPECT_EQ(call.zValue(), LOCATION.z);
   EXPECT_EQ(call.boundingRect().size(), QSizeF(LOCATION.width * unit, LOCATION.height * unit));
-  EXPECT_EQ(Interaction::fieldOf<diagram::FieldText>(call, TARGET).toPlainText().toStdString(), "sub");
-  EXPECT_EQ(Interaction::fieldOf<diagram::FieldText>(call, {Field::Kind::Arg, 0}).toPlainText().toStdString(), "left");
+  EXPECT_EQ(Interaction::directChildren<shape::LineEdit>(call).at(0)->toPlainText().toStdString(), "sub");
+  EXPECT_EQ(Interaction::directChildren<shape::LineEdit>(call).at(1)->toPlainText().toStdString(), "left");
 }
 
 TEST(Show, ShowMovesTerminalsWithTheNode) {

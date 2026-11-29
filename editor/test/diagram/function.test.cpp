@@ -8,6 +8,7 @@
 #include <QString>
 #include <QStringList>
 #include <QTest>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -16,11 +17,13 @@
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
 #include "editor/core/choices.hpp"
+#include "editor/diagram/conduit.hpp"
 #include "editor/diagram/parameter.hpp"
 #include "editor/diagram/return.hpp"
 #include "editor/diagram/shape/choice.hpp"
 #include "editor/diagram/shape/line_edit.hpp"
 #include "editor/document/doc_command.hpp"
+#include "editor/document/ids.hpp"
 #include "editor/document/tree_path.hpp"
 #include "interaction.hpp"
 
@@ -70,6 +73,29 @@ namespace {
       out << QString::fromStdString(type);
     }
     return out;
+  }
+
+  /** Right-clicks point, then selects text from the menu. */
+  void pickAt(Interaction& h, QPoint point, const QString& text) {
+    h.contextClick(point);
+    if (QMenu* menu = Interaction::popup()) {
+      for (QAction* action : menu->actions()) {
+        if (action->text() == text) {
+          action->trigger();
+          if (QMenu* open = Interaction::popup()) {
+            open->close();
+          }
+          return;
+        }
+      }
+    }
+    throw std::logic_error("no such menu entry");
+  }
+
+  /** Returns a point on the function's header. */
+  QPoint headerOf(Interaction& h, const diagram::Function& function) {
+    const QRectF frame = function.sceneBoundingRect();
+    return h.aim(function, QPointF(-frame.width() / 4, h.ctx().layout.headerH() / 2 - frame.height() / 2));
   }
 
   class SwapParams : public fluir::editor::DocCommand {
@@ -199,6 +225,74 @@ TEST(TestFunction, CanEditAfterReorderParam) {
   const auto& params = stored(h).input->parameters;
   EXPECT_EQ(params.at(0), (pt::FunctionParameter{.id = 3, .name = "y", .typeName = "I32"}));
   EXPECT_EQ(params.at(1), (pt::FunctionParameter{.id = 2, .name = "moved", .typeName = "U8"}));
+}
+
+TEST(TestFunction, CanAddParameter) {
+  Interaction h("interaction/wired_function.fl");
+  auto& function = h.find<diagram::Function>(1);
+  const fluir::ID id = fluir::editor::nextId(h.doc().tree(), {1});
+
+  pickAt(h, headerOf(h, function), "Add parameter");
+
+  EXPECT_EQ(h.stack().count(), 1);
+  ASSERT_EQ(stored(h).input->parameters.size(), 2U);
+  EXPECT_EQ(stored(h).input->parameters.back(), (pt::FunctionParameter{.id = id, .name = "param2", .typeName = "I32"}));
+  EXPECT_EQ(function.parameters().size(), 1U) << "the item waits for the queued sync";
+  flushQueued();
+  ASSERT_EQ(function.parameters().size(), 2U);
+  EXPECT_EQ(shown(nameOf(*function.parameters().back())), "param2");
+  EXPECT_NO_THROW(Interaction::terminalOf(h.find<diagram::Parameter>(id), true, 0));
+}
+
+TEST(TestFunction, CanAddReturn) {
+  Interaction h("read/function_with_input_only.fl");
+  auto& function = h.find<diagram::Function>(1);
+  const fluir::ID id = fluir::editor::nextId(h.doc().tree(), {1});
+
+  pickAt(h, headerOf(h, function), "Add return");
+
+  EXPECT_EQ(h.stack().count(), 1);
+  ASSERT_TRUE(stored(h).output && stored(h).output->ret);
+  EXPECT_EQ(*stored(h).output->ret, (pt::FunctionReturn{.id = id, .typeName = "I32"}));
+  EXPECT_EQ(function.ret(), nullptr) << "the item waits for the queued sync";
+  flushQueued();
+  ASSERT_NE(function.ret(), nullptr);
+  EXPECT_EQ(function.ret()->id(), id);
+  EXPECT_NO_THROW(Interaction::terminalOf(*function.ret(), false, 0));
+}
+
+TEST(TestFunction, CanDeleteParameterAndUndo) {
+  Interaction h("interaction/wired_function.fl");
+  auto& function = h.find<diagram::Function>(1);
+
+  pickAt(h, h.aim(h.find<diagram::Parameter>(2)), "Delete");
+
+  EXPECT_EQ(h.stack().count(), 1);
+  EXPECT_EQ(function.parameters().size(), 1U) << "the item waits for the queued sync";
+  flushQueued();
+  EXPECT_TRUE(function.parameters().empty());
+  EXPECT_EQ(testutil::all<diagram::Conduit>(h.scene()).size(), 1U);
+  h.stack().undo();
+  flushQueued();
+  EXPECT_EQ(function.parameters().size(), 1U);
+  EXPECT_TRUE(testutil::routed(h.find<diagram::Conduit>(6)));
+}
+
+TEST(TestFunction, CanDeleteReturnAndUndo) {
+  Interaction h("interaction/wired_function.fl");
+  auto& function = h.find<diagram::Function>(1);
+
+  pickAt(h, h.aim(h.find<diagram::Return>(9)), "Delete");
+
+  EXPECT_EQ(h.stack().count(), 1);
+  EXPECT_NE(function.ret(), nullptr) << "the item waits for the queued sync";
+  flushQueued();
+  EXPECT_EQ(function.ret(), nullptr);
+  EXPECT_EQ(testutil::all<diagram::Conduit>(h.scene()).size(), 1U);
+  h.stack().undo();
+  flushQueued();
+  EXPECT_NE(function.ret(), nullptr);
+  EXPECT_TRUE(testutil::routed(h.find<diagram::Conduit>(7)));
 }
 
 class TestFunctionOnEachFixture : public testing::TestWithParam<std::filesystem::path> { };

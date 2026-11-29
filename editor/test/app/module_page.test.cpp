@@ -15,12 +15,9 @@
 #include <gtest/gtest.h>
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
-#include "editor/commands/add_parameter.hpp"
 #include "editor/commands/set_comment_text.hpp"
 #include "editor/core/editor_context.hpp"
 #include "editor/diagram/comment.hpp"
-#include "editor/diagram/export.hpp"
-#include "editor/diagram/function.hpp"
 #include "editor/document/tree_path.hpp"
 #include "editor/scene/graph_view.hpp"
 #include "editor/scene/module_scene.hpp"
@@ -172,33 +169,6 @@ TEST(ModulePage, SceneReadsTheDocumentTree) {
   auto* scene = sceneOf(h.page);
   ASSERT_NE(scene, nullptr);
   EXPECT_EQ(&scene->tree(), &h.page.document().tree());
-}
-
-TEST(ModulePage, ALegacyEditUpdatesTheDocument) {
-  Harness h(INT_CONSTANTS);
-  auto* scene = sceneOf(h.page);
-  ASSERT_NE(scene, nullptr);
-  const auto loaded = load(INT_CONSTANTS);
-  const auto functions = testutil::all<fluir::editor::diagram::Function>(*scene);
-  ASSERT_FALSE(functions.empty());
-
-  h.page.undoStack().push(new fluir::editor::AddParameter(*functions.front()));
-
-  EXPECT_EQ(h.page.document().tree(), fluir::editor::diagram::exportTree(*scene));
-  EXPECT_NE(h.page.document().tree(), loaded);
-}
-
-TEST(ModulePage, UndoingALegacyEditRestoresTheDocument) {
-  Harness h(INT_CONSTANTS);
-  auto* scene = sceneOf(h.page);
-  ASSERT_NE(scene, nullptr);
-  const auto functions = testutil::all<fluir::editor::diagram::Function>(*scene);
-  ASSERT_FALSE(functions.empty());
-  h.page.undoStack().push(new fluir::editor::AddParameter(*functions.front()));
-
-  h.page.undoStack().undo();
-
-  EXPECT_EQ(h.page.document().tree(), load(INT_CONSTANTS));
 }
 
 TEST(ModulePage, ADocEditStaysInTheDocument) {

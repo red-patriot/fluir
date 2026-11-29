@@ -1,8 +1,6 @@
 #ifndef FLUIR_EDITOR_DIAGRAM_FUNCTION_HPP
 #define FLUIR_EDITOR_DIAGRAM_FUNCTION_HPP
 
-#include <cstddef>
-#include <memory>
 #include <vector>
 
 #include "compiler/models/id.hpp"
@@ -20,19 +18,6 @@ namespace fluir::editor::diagram {
   /** Display element for a function declaration. */
   class Function : public FluirNode {
    public:
-    /** Data about a removed parameter. */
-    struct RemovedParameter {
-      std::unique_ptr<Parameter> item;
-      pt::FunctionParameter data;
-      std::size_t position;
-    };
-
-    /** Data about a removed return. */
-    struct RemovedReturn {
-      std::unique_ptr<Return> item;
-      pt::FunctionReturn data;
-    };
-
     Function(fluir::ID id, FlowGraphLocation location, draw::Signature signature, const EditorContext& ctx);
 
     /** Shows signature at the given location. */
@@ -47,23 +32,6 @@ namespace fluir::editor::diagram {
     const std::vector<Parameter*>& parameters() const { return parameters_; }
     /** The function's return or null. */
     Return* ret() const { return return_; }
-
-    /** Appends parameter `data`. */
-    void addParameter(pt::FunctionParameter data);
-    /** Removes parameter `id`. */
-    RemovedParameter removeParameter(fluir::ID id);
-    /** Puts `removed` back. */
-    void restoreParameter(RemovedParameter removed);
-    /** Drops the input block if it has no parameters. */
-    void dropEmptyInput();
-
-    /** Adds return `data`. */
-    void addReturn(pt::FunctionReturn data);
-    /** Removes the return. */
-    RemovedReturn removeReturn();
-    void restoreReturn(RemovedReturn removed);
-    /** Drops the output block if it has no return. */
-    void dropEmptyOutput();
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 

@@ -1,27 +1,23 @@
 #ifndef FLUIR_EDITOR_COMMANDS_ADD_PARAMETER_HPP
 #define FLUIR_EDITOR_COMMANDS_ADD_PARAMETER_HPP
 
-#include <optional>
-#include <QUndoCommand>
-
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
-#include "editor/diagram/function.hpp"
+#include "compiler/models/id.hpp"
+#include "editor/document/doc_command.hpp"
 
 namespace fluir::editor {
 
-  /** Appends an I32 parameter named param<position + 1> to a function, with a fresh id. */
-  class AddParameter : public QUndoCommand {
+  /** Appends a parameter to the given function. Throws if the function already has a parameter with this id. */
+  class AddParameter : public DocCommand {
    public:
-    explicit AddParameter(diagram::Function& function);
+    AddParameter(fluir::ID fnId, pt::FunctionParameter data);
 
-    void redo() override;
-    void undo() override;
+    void execute(pt::ParseTree& tree) override;
+    void undo(pt::ParseTree& tree) override;
 
    private:
-    diagram::Function& function_;
-    bool hadInput_;
+    fluir::ID fnId_;
     pt::FunctionParameter data_;
-    std::optional<diagram::Function::RemovedParameter> removed_;
   };
 
 }  // namespace fluir::editor

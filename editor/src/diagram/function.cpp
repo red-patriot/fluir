@@ -1,14 +1,14 @@
 #include "editor/diagram/function.hpp"
 
 #include <algorithm>
-#include <iterator>
 #include <memory>
-#include <QGraphicsScene>
 #include <QMenu>
 #include <QPainter>
 #include <string>
 #include <utility>
 #include <vector>
+
+#include <fmt/format.h>
 
 #include "editor/commands/add_parameter.hpp"
 #include "editor/commands/add_return.hpp"
@@ -22,6 +22,8 @@
 #include "editor/diagram/context_menu.hpp"
 #include "editor/diagram/parameter.hpp"
 #include "editor/diagram/return.hpp"
+#include "editor/document/ids.hpp"
+#include "editor/document/tree_path.hpp"
 #include "editor/scene/item_style.hpp"
 #include "editor/scene/module_scene.hpp"
 #include "editor/view/graph_geometry.hpp"
@@ -34,15 +36,6 @@ namespace fluir::editor::diagram {
 
     Rect localRect(const QGraphicsItem& item) {
       return {0, 0, item.boundingRect().width(), item.boundingRect().height()};
-    }
-
-    // Takes `part` out of its function and the scene, for its taker to own.
-    void takeOut(QGraphicsItem& part) {
-      QGraphicsScene* scene = part.scene();
-      part.setParentItem(nullptr);
-      if (scene) {
-        scene->removeItem(&part);
-      }
     }
 
     bool hasReturn(const draw::Signature& signature) { return signature.output && signature.output->ret; }
@@ -192,78 +185,6 @@ namespace fluir::editor::diagram {
     delete part;
   }
 
-  void Function::addParameter(pt::FunctionParameter data) {
-    if (!signature_.input) {
-      signature_.input.emplace();
-    }
-    signature_.input->parameters.push_back(data);
-    parameters_.push_back(makeParameter(data.id));
-    arrange();
-  }
-
-  Function::RemovedParameter Function::removeParameter(fluir::ID id) {
-    std::vector<pt::FunctionParameter>& params = signature_.input->parameters;
-    const auto data = std::ranges::find(params, id, &pt::FunctionParameter::id);
-    RemovedParameter removed{
-      .item = nullptr, .data = *data, .position = static_cast<std::size_t>(std::distance(params.begin(), data))};
-    params.erase(data);
-    const auto item = std::ranges::find(parameters_, id, &Parameter::id);
-    removed.item.reset(*item);
-    parameters_.erase(item);
-    takeOut(*removed.item);
-    arrange();
-    return removed;
-  }
-
-  void Function::restoreParameter(RemovedParameter removed) {
-    if (!signature_.input) {
-      signature_.input.emplace();
-    }
-    std::vector<pt::FunctionParameter>& params = signature_.input->parameters;
-    params.insert(std::next(params.begin(), static_cast<std::ptrdiff_t>(removed.position)), removed.data);
-    parameters_.push_back(removed.item.get());
-    removed.item.release()->setParentItem(this);
-    arrange();
-  }
-
-  void Function::dropEmptyInput() {
-    if (signature_.input && signature_.input->parameters.empty()) {
-      signature_.input.reset();
-    }
-  }
-
-  void Function::addReturn(pt::FunctionReturn data) {
-    if (!signature_.output) {
-      signature_.output.emplace();
-    }
-    signature_.output->ret = data;
-    return_ = makeReturn(data.id);
-    arrange();
-  }
-
-  Function::RemovedReturn Function::removeReturn() {
-    RemovedReturn removed{.item = std::unique_ptr<Return>(return_), .data = *signature_.output->ret};
-    signature_.output->ret.reset();
-    return_ = nullptr;
-    takeOut(*removed.item);
-    return removed;
-  }
-
-  void Function::restoreReturn(RemovedReturn removed) {
-    if (!signature_.output) {
-      signature_.output.emplace();
-    }
-    signature_.output->ret = removed.data;
-    return_ = removed.item.get();
-    removed.item.release()->setParentItem(this);
-  }
-
-  void Function::dropEmptyOutput() {
-    if (signature_.output && !signature_.output->ret) {
-      signature_.output.reset();
-    }
-  }
-
   void Function::arrange() {
     body_->setRect(contentRect(frame(), ctx_.layout.headerH()));
     for (Parameter* parameter : parameters_) {
@@ -285,9 +206,19 @@ namespace fluir::editor::diagram {
     if (local.y() >= frame().y + ctx_.layout.headerH()) {
       return false;
     }
-    addEntry(menu, "Add parameter", [this] { ModuleScene::of(*this).undoStack().push(new AddParameter(*this)); });
+    addEntry(menu, "Add parameter", [this] {
+      ModuleScene& scene = ModuleScene::of(*this);
+      const auto* decl = elementAt<pt::FunctionDecl>(scene.tree(), {id_});
+      const std::size_t count = decl->input ? decl->input->parameters.size() : 0;
+      scene.execute(std::make_unique<AddParameter>(
+        id_,
+        pt::FunctionParameter{
+          .id = editor::nextId(scene.tree(), {id_}), .name = fmt::format("param{}", count + 1), .typeName = "I32"}));
+    });
     addEntry(menu, "Add return", [this] {
-      ModuleScene::of(*this).undoStack().push(new AddReturn(*this));
+      ModuleScene& scene = ModuleScene::of(*this);
+      scene.execute(std::make_unique<AddReturn>(
+        id_, pt::FunctionReturn{.id = editor::nextId(scene.tree(), {id_}), .typeName = "I32"}));
     })->setEnabled(!hasReturn(signature_));
     return true;
   }

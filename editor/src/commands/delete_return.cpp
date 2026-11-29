@@ -1,25 +1,34 @@
 #include "editor/commands/delete_return.hpp"
 
-#include <utility>
-
-#include "editor/diagram/return.hpp"
+#include "editor/commands/cut_conduits.hpp"
+#include "editor/document/tree_path.hpp"
 
 namespace fluir::editor {
 
-  DeleteReturn::DeleteReturn(diagram::Function& function) :
-    function_(function), cut_({function.body()}, [&ret = *function.ret()](const diagram::Terminal* terminal) {
-      return ret.isAncestorOf(terminal);
-    }) { }
+  DeleteReturn::DeleteReturn(fluir::ID fnId) : fnId_(fnId) { }
 
-  void DeleteReturn::redo() {
-    cut_.apply();
-    removed_ = function_.removeReturn();
+  void DeleteReturn::execute(pt::ParseTree& tree) {
+    removed_.reset();
+    cutConduits_.clear();
+    auto* function = elementAt<pt::FunctionDecl>(tree, {fnId_});
+    if (!function || !function->output || !function->output->ret) {
+      return;
+    }
+    removed_ = function->output->ret;
+    function->output->ret.reset();
+    cutConduits_ = cutConduits(
+      function->body,
+      [](const pt::Conduit&) { return false; },
+      [this](const pt::Conduit::Output& output) { return output.target == removed_->id; });
   }
 
-  void DeleteReturn::undo() {
-    function_.restoreReturn(std::move(*removed_));
-    removed_.reset();
-    cut_.restore();
+  void DeleteReturn::undo(pt::ParseTree& tree) {
+    auto* function = elementAt<pt::FunctionDecl>(tree, {fnId_});
+    if (!removed_ || !function || !function->output) {
+      return;
+    }
+    function->output->ret = removed_;
+    restoreConduits(function->body, cutConduits_);
   }
 
 }  // namespace fluir::editor

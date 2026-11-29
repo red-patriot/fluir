@@ -12,12 +12,8 @@
 #include <gtest/gtest.h>
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
-#include "editor/commands/add_parameter.hpp"
 #include "editor/commands/add_port.hpp"
-#include "editor/commands/add_return.hpp"
-#include "editor/commands/delete_parameter.hpp"
 #include "editor/commands/delete_port.hpp"
-#include "editor/commands/delete_return.hpp"
 #include "editor/diagram/conditional.hpp"
 #include "editor/diagram/conduit.hpp"
 #include "editor/diagram/constant.hpp"
@@ -26,6 +22,7 @@
 #include "editor/diagram/parameter.hpp"
 #include "editor/diagram/port.hpp"
 #include "editor/diagram/return.hpp"
+#include "editor/document/ids.hpp"
 #include "editor/view/draw/conditional.hpp"
 #include "interaction.hpp"
 
@@ -67,6 +64,8 @@ namespace {
       open->close();
     }
   }
+
+  pt::FunctionDecl& fnOf(pt::ParseTree& tree) { return std::get<pt::FunctionDecl>(tree.declarations.at(1)); }
 
   template <typename Make>
   pt::ParseTree afterPushing(const std::string& fixture, Make make) {
@@ -112,29 +111,37 @@ TEST(TestContextMenu, AFunctionsMoveGripOpensTheSameMenu) {
   EXPECT_EQ(entries(*Interaction::popup()), (QStringList{"Add parameter", "Add return", "Delete"}));
 }
 
-TEST(TestContextMenu, AddParameterPushesOneAddParameter) {
-  const pt::ParseTree expected = afterPushing("interaction/wired_function.fl", [](Interaction& twin) {
-    return new fluir::editor::AddParameter(twin.find<diagram::Function>(1));
-  });
+TEST(TestContextMenu, CanAddParameter) {
   Interaction h{"interaction/wired_function.fl"};
+  const pt::ParseTree before = h.tree();
+  pt::ParseTree expected = before;
+  const fluir::ID id = fluir::editor::nextId(before, {1});
+  fnOf(expected).input->parameters.push_back({.id = id, .name = "param2", .typeName = "I32"});
 
   h.contextClick(headerOf(h, h.find<diagram::Function>(1)));
   pick("Add parameter");
 
+  EXPECT_EQ(h.doc().tree(), expected);
+  EXPECT_EQ(h.tree(), before);
+  testutil::flushQueued();
   EXPECT_EQ(h.tree(), expected);
   EXPECT_EQ(h.stack().count(), 1);
 }
 
-TEST(TestContextMenu, AddReturnPushesAddReturnOnAFunctionWithoutOne) {
-  const pt::ParseTree expected = afterPushing("read/function_with_input_only.fl", [](Interaction& twin) {
-    return new fluir::editor::AddReturn(twin.find<diagram::Function>(1));
-  });
+TEST(TestContextMenu, CanAddReturnToFunction) {
   Interaction h{"read/function_with_input_only.fl"};
+  const pt::ParseTree before = h.tree();
+  pt::ParseTree expected = before;
+  const fluir::ID id = fluir::editor::nextId(before, {1});
+  fnOf(expected).output = pt::FunctionOutputBlock{.ret = pt::FunctionReturn{.id = id, .typeName = "I32"}};
 
   h.contextClick(headerOf(h, h.find<diagram::Function>(1)));
   ASSERT_TRUE(entry("Add return")->isEnabled());
   pick("Add return");
 
+  EXPECT_EQ(h.doc().tree(), expected);
+  EXPECT_EQ(h.tree(), before);
+  testutil::flushQueued();
   EXPECT_EQ(h.tree(), expected);
 }
 
@@ -189,11 +196,12 @@ TEST(TestContextMenu, TheConditionPortOffersNoMenu) {
   EXPECT_EQ(h.tree(), before);
 }
 
-TEST(TestContextMenu, DeleteOnAParameterPushesDeleteParameter) {
-  const pt::ParseTree expected = afterPushing("interaction/wired_function.fl", [](Interaction& twin) {
-    return new fluir::editor::DeleteParameter(twin.find<diagram::Function>(1), 2);
-  });
+TEST(TestContextMenu, CanDeleteParameter) {
   Interaction h{"interaction/wired_function.fl"};
+  const pt::ParseTree before = h.tree();
+  pt::ParseTree expected = before;
+  fnOf(expected).input->parameters.clear();
+  fnOf(expected).body.conduits.erase(6);
 
   h.contextClick(h.aim(h.find<diagram::Parameter>(2)));
   ASSERT_NE(Interaction::popup(), nullptr);
@@ -201,18 +209,25 @@ TEST(TestContextMenu, DeleteOnAParameterPushesDeleteParameter) {
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&h.find<diagram::Function>(1)});
   pick("Delete");
 
+  EXPECT_EQ(h.doc().tree(), expected);
+  EXPECT_EQ(h.tree(), before);
+  testutil::flushQueued();
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestContextMenu, DeleteOnAReturnPushesDeleteReturn) {
-  const pt::ParseTree expected = afterPushing("interaction/wired_function.fl", [](Interaction& twin) {
-    return new fluir::editor::DeleteReturn(twin.find<diagram::Function>(1));
-  });
+TEST(TestContextMenu, CanDeleteReturn) {
   Interaction h{"interaction/wired_function.fl"};
+  const pt::ParseTree before = h.tree();
+  pt::ParseTree expected = before;
+  fnOf(expected).output->ret.reset();
+  fnOf(expected).body.conduits.erase(7);
 
   h.contextClick(h.aim(h.find<diagram::Return>(9)));
   pick("Delete");
 
+  EXPECT_EQ(h.doc().tree(), expected);
+  EXPECT_EQ(h.tree(), before);
+  testutil::flushQueued();
   EXPECT_EQ(h.tree(), expected);
 }
 

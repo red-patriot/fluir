@@ -42,7 +42,7 @@ namespace fluir::editor::diagram {
     function.selectAlone();
     auto menu = std::make_unique<QMenu>();
     addEntry(*menu, "Delete", [this, &function] {
-      ModuleScene::of(*this).undoStack().push(new DeleteParameter(function, id_));
+      ModuleScene::of(*this).execute(std::make_unique<DeleteParameter>(function.id(), id_));
     });
     popUp(std::move(menu), event->screenPos());
   }

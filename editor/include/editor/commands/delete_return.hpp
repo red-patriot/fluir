@@ -2,25 +2,26 @@
 #define FLUIR_EDITOR_COMMANDS_DELETE_RETURN_HPP
 
 #include <optional>
-#include <QUndoCommand>
+#include <vector>
 
-#include "editor/commands/conduit_cut.hpp"
-#include "editor/diagram/function.hpp"
+#include "compiler/frontend/parse_tree/parse_tree.hpp"
+#include "compiler/models/id.hpp"
+#include "editor/document/doc_command.hpp"
 
 namespace fluir::editor {
 
-  /** Removes a function's return and every conduit segment to it. */
-  class DeleteReturn : public QUndoCommand {
+  /** Deletes a function return. */
+  class DeleteReturn : public DocCommand {
    public:
-    explicit DeleteReturn(diagram::Function& function);
+    explicit DeleteReturn(fluir::ID fnId);
 
-    void redo() override;
-    void undo() override;
+    void execute(pt::ParseTree& tree) override;
+    void undo(pt::ParseTree& tree) override;
 
    private:
-    diagram::Function& function_;
-    ConduitCut cut_;
-    std::optional<diagram::Function::RemovedReturn> removed_;
+    fluir::ID fnId_;
+    std::optional<pt::FunctionReturn> removed_;
+    std::vector<pt::Conduit> cutConduits_; /**< Originals of the conduits touched by this command */
   };
 
 }  // namespace fluir::editor

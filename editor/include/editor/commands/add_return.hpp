@@ -1,27 +1,23 @@
 #ifndef FLUIR_EDITOR_COMMANDS_ADD_RETURN_HPP
 #define FLUIR_EDITOR_COMMANDS_ADD_RETURN_HPP
 
-#include <optional>
-#include <QUndoCommand>
-
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
-#include "editor/diagram/function.hpp"
+#include "compiler/models/id.hpp"
+#include "editor/document/doc_command.hpp"
 
 namespace fluir::editor {
 
-  /** Adds an I32 return to a function that has none. */
-  class AddReturn : public QUndoCommand {
+  /** Adds a return to the given function. Throws if the function already has one. */
+  class AddReturn : public DocCommand {
    public:
-    explicit AddReturn(diagram::Function& function);
+    AddReturn(fluir::ID fnId, pt::FunctionReturn data);
 
-    void redo() override;
-    void undo() override;
+    void execute(pt::ParseTree& tree) override;
+    void undo(pt::ParseTree& tree) override;
 
    private:
-    diagram::Function& function_;
-    bool hadOutput_;
+    fluir::ID fnId_;
     pt::FunctionReturn data_;
-    std::optional<diagram::Function::RemovedReturn> removed_;
   };
 
 }  // namespace fluir::editor

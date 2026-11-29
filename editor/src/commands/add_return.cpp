@@ -1,29 +1,32 @@
 #include "editor/commands/add_return.hpp"
 
+#include <stdexcept>
 #include <utility>
 
-#include "editor/diagram/ids.hpp"
+#include "editor/document/tree_path.hpp"
 
 namespace fluir::editor {
 
-  AddReturn::AddReturn(diagram::Function& function) :
-    function_(function),
-    hadOutput_(function.signature().output.has_value()),
-    data_{.id = diagram::nextId(*function.body()), .typeName = "I32"} { }
+  AddReturn::AddReturn(fluir::ID fnId, pt::FunctionReturn data) : fnId_(fnId), data_(std::move(data)) { }
 
-  void AddReturn::redo() {
-    if (removed_) {
-      function_.restoreReturn(std::move(*removed_));
-      removed_.reset();
-    } else {
-      function_.addReturn(data_);
+  void AddReturn::execute(pt::ParseTree& tree) {
+    auto* function = elementAt<pt::FunctionDecl>(tree, {fnId_});
+    if (!function) {
+      return;
     }
+    if (!function->output) {
+      function->output.emplace();
+    }
+    if (function->output->ret) {
+      throw std::logic_error("AddReturn: function already has a return");
+    }
+    function->output->ret = data_;
   }
 
-  void AddReturn::undo() {
-    removed_ = function_.removeReturn();
-    if (!hadOutput_) {
-      function_.dropEmptyOutput();
+  void AddReturn::undo(pt::ParseTree& tree) {
+    auto* function = elementAt<pt::FunctionDecl>(tree, {fnId_});
+    if (function && function->output) {
+      function->output->ret.reset();
     }
   }
 

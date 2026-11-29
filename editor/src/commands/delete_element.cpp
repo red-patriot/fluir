@@ -27,11 +27,7 @@ namespace fluir::editor {
     if (auto* block = blockAt(tree, scopeOf(id_))) {
       auto node = block->nodes.extract(id_.back());
       if (node) {
-        const fluir::ID deleted = id_.back();
-        cutConduits_ = cutConduits(
-          *block,
-          [deleted](const pt::Conduit& conduit) { return conduit.input == deleted; },
-          [deleted](const pt::Conduit::Output& output) { return output.target == deleted; });
+        cutConduits_ = cutConduitsAt(*block, id_.back());
       }
       removed_ = std::move(node);
     }

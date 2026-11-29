@@ -23,6 +23,13 @@ namespace fluir::editor {
     return originals;
   }
 
+  std::vector<pt::Conduit> cutConduitsAt(pt::Block& block, fluir::ID id) {
+    return cutConduits(
+      block,
+      [id](const pt::Conduit& conduit) { return conduit.input == id; },
+      [id](const pt::Conduit::Output& output) { return output.target == id; });
+  }
+
   void restoreConduits(pt::Block& block, const std::vector<pt::Conduit>& originals) {
     for (const pt::Conduit& conduit : originals) {
       block.conduits.insert_or_assign(conduit.id, conduit);

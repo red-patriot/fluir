@@ -16,15 +16,6 @@ namespace fluir::editor {
       return blockAt(tree, fluir::FullID(conditionalId.begin(), std::prev(conditionalId.end())));
     }
 
-    /** Drops the branch's conduits connected to the given ID. */
-    std::vector<pt::Conduit> cutInside(pt::Block& branch, fluir::ID innerId) {
-      // @CLAUDE: Should this function be a general helper in cut_conduits.hpp instead? let's discuss
-      return cutConduits(
-        branch,
-        [innerId](const pt::Conduit& conduit) { return conduit.input == innerId; },
-        [innerId](const pt::Conduit::Output& output) { return output.target == innerId; });
-    }
-
     /** Drops the wires on the conditional's terminal at `index`.
      * \return the originals of the conduits edited.
      */
@@ -76,8 +67,8 @@ namespace fluir::editor {
       }
       removed_ = Removed{.output = output, .position = std::distance(ports.begin(), port), .data = *port};
       ports.erase(port);
-      thenConduits_ = cutInside(*conditional->thenScope, innerId_);
-      elseConduits_ = cutInside(*conditional->elseScope, innerId_);
+      thenConduits_ = cutConduitsAt(*conditional->thenScope, innerId_);
+      elseConduits_ = cutConduitsAt(*conditional->elseScope, innerId_);
       // Input terminal 0 is the condition's.
       const int index = static_cast<int>(removed_->position) + (output ? 0 : 1);
       outerConduits_ = cutOutside(*parentBlockOf(tree, conditionalId_), conditional->id, output, index);

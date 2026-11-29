@@ -40,12 +40,6 @@ namespace fluir::editor::diagram {
       return out;
     }
 
-    void place(FluirNode& item, const FlowGraphLocation& location) {
-      if (item.location() != location) {
-        item.setLocation(location);
-      }
-    }
-
     /** Removes the items whose ids are missing from entries. */
     template <typename Items, typename Entries, typename Remove>
     void removeMissing(Items& items, const Entries& entries, const Remove& remove) {
@@ -136,11 +130,14 @@ namespace fluir::editor::diagram {
                           [&](const pt::Call& n) { return updateLeaf<Call>(item, n); },
                           [&](const pt::Comment& n) { return updateLeaf<Comment>(item, n); },
                           [&](const pt::Conditional& n) {
-                            const auto* conditional = dynamic_cast<Conditional*>(&item);
+                            auto* conditional = dynamic_cast<Conditional*>(&item);
                             if (!conditional) {
                               return false;
                             }
-                            place(item, n.location);
+                            const draw::Ports ports{.condition = n.condition, .inputs = n.inputs, .outputs = n.outputs};
+                            if (conditional->location() != n.location || conditional->ports() != ports) {
+                              conditional->show(ports, n.location);
+                            }
                             syncBlock(*n.thenScope, *conditional->thenBranch());
                             syncBlock(*n.elseScope, *conditional->elseBranch());
                             return true;

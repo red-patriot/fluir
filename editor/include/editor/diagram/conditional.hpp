@@ -27,6 +27,9 @@ namespace fluir::editor::diagram {
     Conditional(
       fluir::ID id, FlowGraphLocation location, draw::Ports ports, const EditorContext& ctx, QGraphicsItem* parent);
 
+    /** Shows ports at the given location. */
+    void show(draw::Ports ports, const FlowGraphLocation& location);
+
     fluir::ID id() const override { return id_; }
     const FlowGraphLocation& location() const override { return location_; }
     Limits<Vec2i> sizeLimits() const override { return draw::sizeLimits(ports_); }
@@ -58,6 +61,10 @@ namespace fluir::editor::diagram {
     void storeLocation(const FlowGraphLocation& location) override { location_ = location; }
     void arrange() override;
     Rect portRect(draw::PortRef port) const;
+    /** Creates the item for the port at `ref`. */
+    Port* makePort(draw::PortRef ref);
+    /** Deletes a wall port and the conduits ending on it. */
+    void deletePort(Port* port);
     pt::BlockPorts& side(bool output) { return output ? ports_.outputs : ports_.inputs; }
     /** Shifts the indices of `output`-side ports from `from` on by `by`. */
     void shiftPorts(bool output, std::size_t from, int by);

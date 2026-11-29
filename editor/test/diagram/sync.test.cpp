@@ -16,12 +16,14 @@
 #include "editor/diagram/conduit.hpp"
 #include "editor/diagram/constant.hpp"
 #include "editor/diagram/function.hpp"
+#include "editor/diagram/port.hpp"
 #include "editor/diagram/shape/choice.hpp"
 #include "editor/diagram/shape/line_edit.hpp"
 #include "editor/diagram/unary.hpp"
 #include "editor/document/doc_command.hpp"
 #include "editor/document/module_document.hpp"
 #include "editor/document/tree_path.hpp"
+#include "editor/view/draw/conditional.hpp"
 #include "editor/view/draw/function.hpp"
 #include "interaction.hpp"
 
@@ -138,6 +140,51 @@ namespace {
   void expectRouted(const diagram::Function& function) {
     for (const diagram::Conduit* conduit : Interaction::directChildren<diagram::Conduit>(*function.body())) {
       EXPECT_TRUE(testutil::routed(*conduit)) << "conduit " << conduit->id();
+    }
+  }
+
+  /** Returns the conditional ID 2 in function ID 1 */
+  pt::Conditional& conditionalOf(pt::ParseTree& tree) { return *elementAt<pt::Conditional>(tree, {1, 2}); }
+
+  /** Returns the port item with the given inner id or null. */
+  diagram::Port* portWith(const diagram::Conditional& conditional, fluir::ID innerId) {
+    for (diagram::Port* port : conditional.wallPorts()) {
+      if (port->innerId() == innerId) {
+        return port;
+      }
+    }
+    return nullptr;
+  }
+
+  void expectPorts(Interaction& h, const diagram::Conditional& conditional, const pt::Conditional& node) {
+    const draw::Ports ports{.condition = node.condition, .inputs = node.inputs, .outputs = node.outputs};
+    const fluir::editor::Rect frame{0, 0, node.location.width * h.unit(), node.location.height * h.unit()};
+    const std::vector<draw::PortRef> refs = draw::portRefs(ports);
+
+    EXPECT_EQ(refs.size(), Interaction::directChildren<diagram::Port>(conditional).size());
+    ASSERT_EQ(refs.size(), conditional.wallPorts().size());
+    for (std::size_t i = 0; i < refs.size(); ++i) {
+      const diagram::Port& item = *conditional.wallPorts()[i];
+      const fluir::ID innerId = draw::portOf(ports, refs[i])->innerId;
+      const fluir::editor::Rect rect = draw::portRect(ports, refs[i], frame, h.ctx().layout);
+      EXPECT_EQ(refs[i], item.ref()) << "port " << innerId;
+      EXPECT_EQ(innerId, item.innerId());
+      EXPECT_EQ(QPointF(rect.x, rect.y), item.pos()) << "port " << innerId;
+      ASSERT_NE(nullptr, item.outer());
+      ASSERT_NE(nullptr, item.inner());
+      EXPECT_EQ(refs[i].output, item.outer()->isOutput()) << "port " << innerId;
+      EXPECT_EQ(static_cast<int>(refs[i].index), item.outer()->index()) << "port " << innerId;
+      EXPECT_NE(refs[i].output, item.inner()->isOutput()) << "port " << innerId;
+    }
+  }
+
+  /** Checks every conduit around and inside the conditional with ID 2 is routed. */
+  void expectRouted(Interaction& h, const diagram::Conditional& conditional) {
+    for (const diagram::Scope* scope :
+         {h.find<diagram::Function>(1).body(), conditional.thenBranch(), conditional.elseBranch()}) {
+      for (const diagram::Conduit* conduit : Interaction::directChildren<diagram::Conduit>(*scope)) {
+        EXPECT_TRUE(testutil::routed(*conduit)) << "conduit " << conduit->id();
+      }
     }
   }
 
@@ -779,4 +826,200 @@ TEST(TestSync, KeepsDraftInTheNameOfUnchangedSignature) {
   diagram::sync(tree, h.scene());
 
   EXPECT_EQ("draft", nameFieldText(function));
+}
+
+TEST(TestSync, MovesPort) {
+  Interaction h("interaction/ported_conditional.fl");
+  auto& conditional = h.find<diagram::Conditional>(2);
+  const std::vector<diagram::Port*> before = conditional.wallPorts();
+  pt::ParseTree tree = h.tree();
+  conditionalOf(tree).inputs.at(0).y += 15;
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&conditional, &h.find<diagram::Conditional>(2));
+  EXPECT_EQ(before, conditional.wallPorts());
+  expectPorts(h, conditional, conditionalOf(tree));
+  expectRouted(h, conditional);
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, AddsInputPort) {
+  Interaction h("interaction/ported_conditional.fl");
+  auto& conditional = h.find<diagram::Conditional>(2);
+  const std::vector<diagram::Port*> before = conditional.wallPorts();
+  pt::ParseTree tree = h.tree();
+  conditionalOf(tree).inputs.push_back({.innerId = 12, .y = 40});
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&conditional, &h.find<diagram::Conditional>(2));
+  expectPorts(h, conditional, conditionalOf(tree));
+  for (diagram::Port* kept : before) {
+    EXPECT_EQ(kept, portWith(conditional, kept->innerId()));
+  }
+  EXPECT_NE(nullptr, portWith(conditional, 12));
+  expectRouted(h, conditional);
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, AddsOutputPort) {
+  Interaction h("interaction/ported_conditional.fl");
+  auto& conditional = h.find<diagram::Conditional>(2);
+  const std::vector<diagram::Port*> before = conditional.wallPorts();
+  pt::ParseTree tree = h.tree();
+  conditionalOf(tree).outputs.push_back({.innerId = 12, .y = 40});
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&conditional, &h.find<diagram::Conditional>(2));
+  expectPorts(h, conditional, conditionalOf(tree));
+  for (diagram::Port* kept : before) {
+    EXPECT_EQ(kept, portWith(conditional, kept->innerId()));
+  }
+  EXPECT_NE(nullptr, portWith(conditional, 12));
+  expectRouted(h, conditional);
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, RemovesWiredInputPort) {
+  Interaction h("interaction/ported_conditional.fl");
+  auto& conditional = h.find<diagram::Conditional>(2);
+  const diagram::Scope& body = *h.find<diagram::Function>(1).body();
+  diagram::Port* kept = portWith(conditional, 3);
+  ASSERT_NE(nullptr, getChild<diagram::Conduit>(*conditional.elseBranch(), 8));
+  pt::ParseTree tree = h.tree();
+  auto& node = conditionalOf(tree);
+  node.inputs.erase(node.inputs.begin());
+  node.elseScope->conduits.erase(8);
+  bodyOf(tree).conduits.at(6).children = {{.target = 2, .index = 1}};
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&conditional, &h.find<diagram::Conditional>(2));
+  expectPorts(h, conditional, conditionalOf(tree));
+  EXPECT_EQ(nullptr, portWith(conditional, 2));
+  ASSERT_EQ(kept, portWith(conditional, 3));
+  EXPECT_EQ((draw::PortRef{.output = false, .index = 1}), kept->ref());
+  EXPECT_EQ(nullptr, getChild<diagram::Conduit>(*conditional.elseBranch(), 8));
+  const auto* conduit = getChild<diagram::Conduit>(body, 6);
+  ASSERT_NE(nullptr, conduit);
+  EXPECT_EQ(std::vector{kept->outer()}, conduit->sinks());
+  expectRouted(h, conditional);
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, RemovesWiredOutputPort) {
+  Interaction h("interaction/ported_conditional.fl");
+  auto& conditional = h.find<diagram::Conditional>(2);
+  const diagram::Scope& body = *h.find<diagram::Function>(1).body();
+  pt::ParseTree tree = h.tree();
+  auto& node = conditionalOf(tree);
+  node.outputs.clear();
+  node.thenScope->conduits.erase(7);
+  node.elseScope->conduits.erase(8);
+  bodyOf(tree).conduits.erase(7);
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&conditional, &h.find<diagram::Conditional>(2));
+  expectPorts(h, conditional, conditionalOf(tree));
+  EXPECT_EQ(nullptr, getChild<diagram::Conduit>(*conditional.thenBranch(), 7));
+  EXPECT_EQ(nullptr, getChild<diagram::Conduit>(*conditional.elseBranch(), 8));
+  EXPECT_EQ(nullptr, getChild<diagram::Conduit>(body, 7));
+  expectRouted(h, conditional);
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, ReordersPorts) {
+  Interaction h("interaction/ported_conditional.fl");
+  auto& conditional = h.find<diagram::Conditional>(2);
+  diagram::Port* first = portWith(conditional, 2);
+  diagram::Port* second = portWith(conditional, 3);
+  pt::ParseTree tree = h.tree();
+  auto& inputs = conditionalOf(tree).inputs;
+  std::swap(inputs.at(0), inputs.at(1));
+  bodyOf(tree).conduits.at(6).children = {{.target = 2, .index = 1}};
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&conditional, &h.find<diagram::Conditional>(2));
+  expectPorts(h, conditional, conditionalOf(tree));
+  EXPECT_EQ(first, portWith(conditional, 2));
+  EXPECT_EQ(second, portWith(conditional, 3));
+  EXPECT_EQ((draw::PortRef{.output = false, .index = 2}), first->ref());
+  EXPECT_EQ((draw::PortRef{.output = false, .index = 1}), second->ref());
+  expectRouted(h, conditional);
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, ReplacesPortWithAnotherId) {
+  Interaction h("interaction/ported_conditional.fl");
+  auto& conditional = h.find<diagram::Conditional>(2);
+  const diagram::Scope& body = *h.find<diagram::Function>(1).body();
+  pt::ParseTree tree = h.tree();
+  auto& node = conditionalOf(tree);
+  node.inputs.at(1).innerId = 12;
+  node.thenScope->conduits.at(6).input = 12;
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&conditional, &h.find<diagram::Conditional>(2));
+  expectPorts(h, conditional, conditionalOf(tree));
+  EXPECT_EQ(nullptr, portWith(conditional, 3));
+  const diagram::Port* rebuilt = portWith(conditional, 12);
+  ASSERT_NE(nullptr, rebuilt);
+  const auto* outer = getChild<diagram::Conduit>(body, 6);
+  ASSERT_NE(nullptr, outer);
+  EXPECT_EQ(std::vector{rebuilt->outer()}, outer->sinks());
+  const auto* inner = getChild<diagram::Conduit>(*conditional.thenBranch(), 6);
+  ASSERT_NE(nullptr, inner);
+  EXPECT_EQ(rebuilt->inner(), inner->source());
+  expectRouted(h, conditional);
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, ShownBranchSurvivesEditToConditional) {
+  Interaction h("read/conditional_with_body.fl");
+  auto& conditional = h.find<diagram::Conditional>(2);
+  conditional.switchBranch();
+  pt::ParseTree tree = h.tree();
+  conditionalOf(tree).location.x += 7;
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&conditional, &h.find<diagram::Conditional>(2));
+  EXPECT_TRUE(conditional.elseBranch()->isVisible());
+  EXPECT_FALSE(conditional.thenBranch()->isVisible());
+}
+
+TEST(TestSync, ShownBranchSurvivesEditToChildNode) {
+  Interaction h("read/conditional_with_body.fl");
+  auto& conditional = h.find<diagram::Conditional>(2);
+  conditional.switchBranch();
+  pt::ParseTree tree = h.tree();
+  auto* next = elementAt<pt::Constant>(tree, {1, 2, fluir::editor::ELSE_BRANCH_ID, 2});
+  ASSERT_NE(nullptr, next);
+  next->value = "9.5";
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_TRUE(conditional.elseBranch()->isVisible());
+  EXPECT_FALSE(conditional.thenBranch()->isVisible());
+}
+
+TEST(TestSync, RecreatedConditionalShowsThen) {
+  Interaction h("read/conditional_with_body.fl");
+  h.find<diagram::Conditional>(2).switchBranch();
+
+  h.doc().push(std::make_unique<fluir::editor::DeleteElement>(fluir::FullID{1, 2}));
+  flushQueued();
+  ASSERT_EQ(0, count<diagram::Conditional>(h, 2));
+  h.doc().undo();
+  flushQueued();
+
+  ASSERT_EQ(1, count<diagram::Conditional>(h, 2));
+  const auto& recreated = h.find<diagram::Conditional>(2);
+  EXPECT_TRUE(recreated.thenBranch()->isVisible());
+  EXPECT_FALSE(recreated.elseBranch()->isVisible());
 }

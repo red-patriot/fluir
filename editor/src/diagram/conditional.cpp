@@ -10,6 +10,7 @@
 
 #include "editor/commands/add_port.hpp"
 #include "editor/diagram/branch_arrow.hpp"
+#include "editor/diagram/conduit.hpp"
 #include "editor/diagram/context_menu.hpp"
 #include "editor/scene/item_style.hpp"
 #include "editor/scene/module_scene.hpp"
@@ -31,11 +32,62 @@ namespace fluir::editor::diagram {
     else_ = new Scope(content, this);
     else_->setVisible(false);
     for (const draw::PortRef ref : draw::portRefs(ports_)) {
-      wallPorts_.push_back(new Port(ports_, ref, frame(), ctx, this));
-      wallPorts_.back()->setZValue(PORT_Z);
+      wallPorts_.push_back(makePort(ref));
     }
     new BranchArrow(ctx, *this);
     init(draw::resizePart(ports_));
+  }
+
+  void Conditional::show(draw::Ports ports, const FlowGraphLocation& location) {
+    const auto isSamePort = [](const Port& item, const draw::Ports& in, draw::PortRef ref) {
+      return item.ref().output == ref.output && item.innerId() == draw::portOf(in, ref)->innerId;
+    };
+    const std::vector<draw::PortRef> refs = draw::portRefs(ports);
+    std::erase_if(wallPorts_, [&](Port* port) {
+      if (std::ranges::any_of(refs, [&](draw::PortRef ref) { return isSamePort(*port, ports, ref); })) {
+        return false;
+      }
+      deletePort(port);
+      return true;
+    });
+
+    prepareGeometryChange();
+    ports_ = std::move(ports);
+    location_ = location;
+
+    std::vector<Port*> ordered;
+    for (const draw::PortRef ref : refs) {
+      const auto kept = std::ranges::find_if(wallPorts_, [&](Port* port) { return isSamePort(*port, ports_, ref); });
+      if (kept == wallPorts_.end()) {
+        ordered.push_back(makePort(ref));
+      } else {
+        (*kept)->setRef(ref);
+        ordered.push_back(*kept);
+      }
+    }
+    wallPorts_ = std::move(ordered);
+    redisplay();
+  }
+
+  Port* Conditional::makePort(draw::PortRef ref) {
+    auto* port = new Port(ports_, ref, frame(), ctx_, this);
+    port->setZValue(PORT_Z);
+    return port;
+  }
+
+  void Conditional::deletePort(Port* port) {
+    const auto onPort = [port](const Terminal* end) { return end->parentItem() == port; };
+    for (const QGraphicsItem* scope :
+         {parentItem(), static_cast<QGraphicsItem*>(then_), static_cast<QGraphicsItem*>(else_)}) {
+      for (QGraphicsItem* child : scope->childItems()) {
+        auto* conduit = dynamic_cast<Conduit*>(child);
+        if (conduit && (onPort(conduit->source()) || std::ranges::any_of(conduit->sinks(), onPort))) {
+          deleteConduit(conduit);
+        }
+      }
+    }
+    // The conditional owns it through a raw pointer: delete is how to remove it early
+    delete port;
   }
 
   void Conditional::switchBranch() {
@@ -47,8 +99,7 @@ namespace fluir::editor::diagram {
   draw::PortRef Conditional::addPort(bool output, pt::BlockPort data) {
     side(output).push_back(data);
     const draw::PortRef ref{.output = output, .index = output ? ports_.outputs.size() - 1 : ports_.inputs.size()};
-    wallPorts_.push_back(new Port(ports_, ref, frame(), ctx_, this));
-    wallPorts_.back()->setZValue(PORT_Z);
+    wallPorts_.push_back(makePort(ref));
     settlePorts();
     return ref;
   }

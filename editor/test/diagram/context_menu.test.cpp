@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <QAction>
 #include <QMenu>
 #include <QPoint>
@@ -12,8 +13,7 @@
 #include <gtest/gtest.h>
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
-#include "editor/commands/add_port.hpp"
-#include "editor/commands/delete_port.hpp"
+#include "editor/core/scope_path.hpp"
 #include "editor/diagram/conditional.hpp"
 #include "editor/diagram/conduit.hpp"
 #include "editor/diagram/constant.hpp"
@@ -67,17 +67,12 @@ namespace {
 
   pt::FunctionDecl& fnOf(pt::ParseTree& tree) { return std::get<pt::FunctionDecl>(tree.declarations.at(1)); }
 
-  template <typename Make>
-  pt::ParseTree afterPushing(const std::string& fixture, Make make) {
-    Interaction twin{fixture};
-    twin.stack().push(make(twin));
-    return twin.tree();
-  }
-
   QPoint headerOf(Interaction& h, const QGraphicsItem& container) {
     const QRectF frame = container.sceneBoundingRect();
     return h.aim(container, QPointF(-frame.width() / 4, h.ctx().layout.headerH() / 2 - frame.height() / 2));
   }
+
+  pt::Conditional& conditionalOf(pt::ParseTree& tree) { return std::get<pt::Conditional>(fnOf(tree).body.nodes.at(2)); }
 
   diagram::Port& portOf(diagram::Conditional& conditional, draw::PortRef ref) {
     for (diagram::Port* port : conditional.wallPorts()) {
@@ -156,25 +151,38 @@ TEST(TestContextMenu, AConditionalsHeaderSelectsItAndOffersItsEdits) {
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&conditional});
 }
 
-TEST(TestContextMenu, AddInputAndAddOutputPushAddPort) {
+TEST(TestContextMenu, CanAddInputAndOutput) {
   for (const bool output : {false, true}) {
-    const pt::ParseTree expected = afterPushing("interaction/ported_conditional.fl", [output](Interaction& twin) {
-      return new fluir::editor::AddPort(twin.find<diagram::Conditional>(2), output);
-    });
+    SCOPED_TRACE(output ? "output" : "input");
     Interaction h{"interaction/ported_conditional.fl"};
+    const pt::ParseTree before = h.tree();
+    pt::ParseTree expected = before;
+    pt::Conditional& conditional = conditionalOf(expected);
+    const int height = conditional.location.height;
+    const fluir::editor::Limits<int> limits = draw::portYLimits(height, h.ctx().layout);
+    const pt::BlockPort port{.innerId = fluir::editor::nextId(before, {1, 2, fluir::editor::THEN_BRANCH_ID}),
+                             .y = std::clamp(height / 2, limits.lower, limits.upper)};
+    (output ? conditional.outputs : conditional.inputs).push_back(port);
 
     h.contextClick(headerOf(h, h.find<diagram::Conditional>(2)));
     pick(output ? "Add output" : "Add input");
 
-    EXPECT_EQ(h.tree(), expected) << (output ? "output" : "input");
+    EXPECT_EQ(h.doc().tree(), expected);
+    EXPECT_EQ(h.tree(), before);
+    testutil::flushQueued();
+    EXPECT_EQ(h.tree(), expected);
+    EXPECT_EQ(h.stack().count(), 1);
   }
 }
 
-TEST(TestContextMenu, DeletePortPushesDeletePort) {
-  const pt::ParseTree expected = afterPushing("interaction/ported_conditional.fl", [](Interaction& twin) {
-    return new fluir::editor::DeletePort(twin.find<diagram::Conditional>(2), FIRST_INPUT);
-  });
+TEST(TestContextMenu, CanDeletePort) {
   Interaction h{"interaction/ported_conditional.fl"};
+  const pt::ParseTree before = h.tree();
+  pt::ParseTree expected = before;
+  pt::Conditional& edited = conditionalOf(expected);
+  edited.inputs.erase(edited.inputs.begin());
+  edited.elseScope->conduits.erase(8);
+  fnOf(expected).body.conduits.at(6).children.front().index = 1;
   auto& conditional = h.find<diagram::Conditional>(2);
 
   h.contextClick(h.aim(portOf(conditional, FIRST_INPUT)));
@@ -183,7 +191,11 @@ TEST(TestContextMenu, DeletePortPushesDeletePort) {
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&conditional});
   pick("Delete port");
 
+  EXPECT_EQ(h.doc().tree(), expected);
+  EXPECT_EQ(h.tree(), before);
+  testutil::flushQueued();
   EXPECT_EQ(h.tree(), expected);
+  EXPECT_EQ(h.stack().count(), 1);
 }
 
 TEST(TestContextMenu, TheConditionPortOffersNoMenu) {

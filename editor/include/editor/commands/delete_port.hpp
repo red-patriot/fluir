@@ -1,28 +1,38 @@
 #ifndef FLUIR_EDITOR_COMMANDS_DELETE_PORT_HPP
 #define FLUIR_EDITOR_COMMANDS_DELETE_PORT_HPP
 
+#include <cstddef>
 #include <optional>
-#include <QUndoCommand>
+#include <vector>
 
-#include "editor/commands/conduit_cut.hpp"
-#include "editor/diagram/conditional.hpp"
-#include "editor/view/draw/conditional.hpp"
+#include "compiler/frontend/parse_tree/parse_tree.hpp"
+#include "compiler/models/id.hpp"
+#include "editor/document/doc_command.hpp"
 
 namespace fluir::editor {
 
-  /** Removes a conditional's port and every conduit segment on it. */
-  class DeletePort : public QUndoCommand {
+  /** Deletes a conditional's input (except the condition) or output port. */
+  class DeletePort : public DocCommand {
    public:
-    DeletePort(diagram::Conditional& conditional, draw::PortRef ref);
+    DeletePort(fluir::FullID conditionalId, fluir::ID innerId);
 
-    void redo() override;
-    void undo() override;
+    void execute(pt::ParseTree& tree) override;
+    void undo(pt::ParseTree& tree) override;
 
    private:
-    diagram::Conditional& conditional_;
-    draw::PortRef ref_;
-    ConduitCut cut_;
-    std::optional<diagram::Conditional::RemovedPort> removed_;
+    struct Removed {
+      bool output;
+      std::ptrdiff_t position;
+      pt::BlockPort data;
+    };
+
+    fluir::FullID conditionalId_;
+    fluir::ID innerId_;
+    std::optional<Removed> removed_;
+    // Conduits touched by this command
+    std::vector<pt::Conduit> outerConduits_;
+    std::vector<pt::Conduit> thenConduits_;
+    std::vector<pt::Conduit> elseConduits_;
   };
 
 }  // namespace fluir::editor

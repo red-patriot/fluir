@@ -1,29 +1,34 @@
 #include "editor/commands/add_port.hpp"
 
+#include <stdexcept>
 #include <utility>
 
-#include "editor/diagram/grid.hpp"
-#include "editor/diagram/ids.hpp"
-#include "editor/scene/module_scene.hpp"
+#include <fmt/format.h>
+
+#include "editor/commands/find_port.hpp"
+#include "editor/document/tree_path.hpp"
 
 namespace fluir::editor {
 
-  AddPort::AddPort(diagram::Conditional& conditional, bool output) :
-    conditional_(conditional), output_(output), data_{} {
-    const int height = conditional.location().height;
-    data_ = {.innerId = diagram::nextId(*conditional.thenBranch()),
-             .y = diagram::clamp(height / 2, draw::portYLimits(height, ModuleScene::of(conditional).context().layout))};
+  AddPort::AddPort(fluir::FullID conditionalId, bool output, pt::BlockPort data) :
+    conditionalId_(std::move(conditionalId)), output_(output), data_(data) { }
+
+  void AddPort::execute(pt::ParseTree& tree) {
+    auto* conditional = elementAt<pt::Conditional>(tree, conditionalId_);
+    if (!conditional) {
+      return;
+    }
+    if (findPort(*conditional, data_.innerId)) {
+      throw std::logic_error(fmt::format("AddPort: inner id {} is already in use", data_.innerId));
+    }
+    (output_ ? conditional->outputs : conditional->inputs).push_back(data_);
   }
 
-  void AddPort::redo() {
-    if (removed_) {
-      conditional_.restorePort(std::move(*removed_));
-      removed_.reset();
-    } else {
-      ref_ = conditional_.addPort(output_, data_);
+  void AddPort::undo(pt::ParseTree& tree) {
+    if (auto* conditional = elementAt<pt::Conditional>(tree, conditionalId_); conditional) {
+      std::erase_if(output_ ? conditional->outputs : conditional->inputs,
+                    [this](const pt::BlockPort& port) { return port.innerId == data_.innerId; });
     }
   }
-
-  void AddPort::undo() { removed_ = conditional_.removePort(ref_); }
 
 }  // namespace fluir::editor

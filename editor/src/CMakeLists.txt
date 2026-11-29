@@ -74,7 +74,7 @@ set(FLUIR_EDITOR_APP_SOURCES
 set(FLUIR_EDITOR_COMMANDS_SOURCES
     "commands/add_element.cpp" "commands/add_parameter.cpp"
     "commands/add_port.cpp" "commands/add_return.cpp"
-    "commands/conduit_cut.cpp" "commands/delete_parameter.cpp"
+    "commands/delete_parameter.cpp" "commands/find_port.cpp"
     "commands/delete_port.cpp" "commands/delete_return.cpp"
     "commands/delete_element.cpp" "commands/removed_element.cpp"
     "commands/add_conduit.cpp" "commands/delete_conduit.cpp"
@@ -83,7 +83,7 @@ set(FLUIR_EDITOR_COMMANDS_SOURCES
     "commands/set_constant_value.cpp" "commands/set_location.cpp"
     "commands/set_operator.cpp" "commands/rename.cpp"
     "commands/set_param_name.cpp" "commands/set_param_type.cpp"
-    "commands/set_return_type.cpp"
+    "commands/set_return_type.cpp" "commands/move_port.cpp"
 )
 
 set(FLUIR_EDITOR_DIAGRAM_SOURCES

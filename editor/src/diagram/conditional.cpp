@@ -1,17 +1,18 @@
 #include "editor/diagram/conditional.hpp"
 
 #include <algorithm>
-#include <cstddef>
-#include <iterator>
-#include <QGraphicsScene>
+#include <memory>
 #include <QMenu>
 #include <QPainter>
 #include <utility>
 
 #include "editor/commands/add_port.hpp"
+#include "editor/core/scope_path.hpp"
 #include "editor/diagram/branch_arrow.hpp"
 #include "editor/diagram/conduit.hpp"
 #include "editor/diagram/context_menu.hpp"
+#include "editor/diagram/grid.hpp"
+#include "editor/document/ids.hpp"
 #include "editor/scene/item_style.hpp"
 #include "editor/scene/module_scene.hpp"
 #include "editor/view/graph_geometry.hpp"
@@ -96,57 +97,6 @@ namespace fluir::editor::diagram {
     update();
   }
 
-  draw::PortRef Conditional::addPort(bool output, pt::BlockPort data) {
-    side(output).push_back(data);
-    const draw::PortRef ref{.output = output, .index = output ? ports_.outputs.size() - 1 : ports_.inputs.size()};
-    wallPorts_.push_back(makePort(ref));
-    settlePorts();
-    return ref;
-  }
-
-  Conditional::RemovedPort Conditional::removePort(draw::PortRef ref) {
-    // Inputs start after the condition.
-    const auto at = static_cast<std::ptrdiff_t>(ref.output ? ref.index : ref.index - 1);
-    pt::BlockPorts& ports = side(ref.output);
-    RemovedPort removed{.item = nullptr, .data = ports[static_cast<std::size_t>(at)], .ref = ref};
-    ports.erase(std::next(ports.begin(), at));
-    const auto item = std::ranges::find(wallPorts_, ref, &Port::ref);
-    removed.item.reset(*item);
-    wallPorts_.erase(item);
-    removed.item->setParentItem(nullptr);
-    scene()->removeItem(removed.item.get());
-    shiftPorts(ref.output, ref.index + 1, -1);
-    settlePorts();
-    return removed;
-  }
-
-  void Conditional::restorePort(RemovedPort removed) {
-    const auto at = static_cast<std::ptrdiff_t>(removed.ref.output ? removed.ref.index : removed.ref.index - 1);
-    pt::BlockPorts& ports = side(removed.ref.output);
-    shiftPorts(removed.ref.output, removed.ref.index, 1);
-    ports.insert(std::next(ports.begin(), at), removed.data);
-    removed.item->setRef(removed.ref);
-    wallPorts_.push_back(removed.item.get());
-    removed.item.release()->setParentItem(this);
-    settlePorts();
-  }
-
-  void Conditional::shiftPorts(bool output, std::size_t from, int by) {
-    for (Port* port : wallPorts_) {
-      if (port->ref().output == output && port->ref().index >= from) {
-        port->setRef({.output = output, .index = static_cast<std::size_t>(static_cast<int>(port->ref().index) + by)});
-      }
-    }
-  }
-
-  void Conditional::settlePorts() {
-    std::ranges::sort(
-      wallPorts_, {}, [](const Port* port) { return std::pair{port->ref().output, port->ref().index}; });
-    for (Port* port : wallPorts_) {
-      port->place(portRect(port->ref()));
-    }
-  }
-
   void Conditional::setPortY(draw::PortRef port, int y) {
     draw::portOf(ports_, port)->y = y;
     for (Port* wallPort : wallPorts_) {
@@ -183,7 +133,16 @@ namespace fluir::editor::diagram {
     }
     for (const bool output : {false, true}) {
       addEntry(menu, output ? "Add output" : "Add input", [this, output] {
-        ModuleScene::of(*this).undoStack().push(new AddPort(*this, output));
+        ModuleScene& scene = ModuleScene::of(*this);
+        const fluir::FullID conditionalID = fullIdOf(*this);
+        fluir::FullID branchID = conditionalID;
+        branchID.push_back(THEN_BRANCH_ID);
+        const int height = location_.height;
+        scene.execute(std::make_unique<AddPort>(
+          conditionalID,
+          output,
+          pt::BlockPort{.innerId = editor::nextId(scene.tree(), branchID),
+                        .y = clamp(height / 2, draw::portYLimits(height, scene.context().layout))}));
       });
     }
     return true;

@@ -4,8 +4,10 @@
 #include <QGraphicsSceneContextMenuEvent>
 #include <QMenu>
 #include <QPainter>
+#include <utility>
 
 #include "editor/commands/delete_return.hpp"
+#include "editor/core/choices.hpp"
 #include "editor/diagram/context_menu.hpp"
 #include "editor/diagram/function.hpp"
 #include "editor/diagram/terminal.hpp"
@@ -17,6 +19,7 @@ namespace fluir::editor::diagram {
   Return::Return(const draw::Signature& signature,
                  fluir::ID id,
                  const Rect& frame,
+                 shape::ChoiceHooks type,
                  const EditorContext& ctx,
                  QGraphicsItem* function) :
     QGraphicsItem(function), ctx_(ctx), color_(draw::color(signature, ctx.theme)), id_(id) {
@@ -25,6 +28,7 @@ namespace fluir::editor::diagram {
     rect_ = QRectF(0, 0, placed.w, placed.h);
     setAcceptedMouseButtons(Qt::NoButton);
     addTerminals(*this, draw::anchors(signature, id, Rect{0, 0, placed.w, placed.h}), ctx);
+    type_ = new shape::Choice(std::move(type), builtinTypes(), FieldLook::Tag, ctx, *this);
   }
 
   void Return::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*) {

@@ -11,21 +11,15 @@
 
 #include <gtest/gtest.h>
 
-#include "editor/core/choices.hpp"
-#include "editor/core/field.hpp"
 #include "editor/diagram/edit_target.hpp"
-#include "editor/diagram/function.hpp"
 #include "interaction.hpp"
 
-// Edits work on any EditTarget, so any item can host them. A FieldTarget edits one field of a node through SetField.
+// Edits work on any EditTarget, so any item can host them.
 
 namespace {
 
   namespace diagram = fluir::editor::diagram;
-  using fluir::editor::Field;
   using testutil::Interaction;
-
-  constexpr Field TYPE_FIELD{Field::Kind::ParamType, 0};
 
   // A target that offers `offered` and records what is committed to it.
   struct Recorder : diagram::EditTarget {
@@ -78,31 +72,4 @@ TEST(Pick, DismissingCommitsNothing) {
 
   EXPECT_EQ(Interaction::popup(), nullptr);
   EXPECT_TRUE(target.commits.empty());
-}
-
-TEST(TestFieldTarget, ReadsValidatesNodeFields) {
-  Interaction h("read/function_with_input_only.fl");
-  auto& function = h.find<diagram::Function>(1);
-  const diagram::FieldTarget target(function, [] { return TYPE_FIELD; });
-
-  EXPECT_EQ(target.current(), function.text(TYPE_FIELD));
-  EXPECT_EQ(target.options(), fluir::editor::builtinTypes());
-  EXPECT_TRUE(target.validate("F64"));
-  EXPECT_FALSE(target.validate("Widget"));
-}
-
-TEST(TestFieldTarget, CommitSetsFieldIfDifferent) {
-  Interaction h("read/function_with_input_only.fl");
-  auto& function = h.find<diagram::Function>(1);
-  diagram::FieldTarget target(function, [] { return TYPE_FIELD; });
-  const fluir::pt::ParseTree before = h.tree();
-
-  target.commit(target.current());
-  EXPECT_EQ(h.stack().count(), 0);
-
-  target.commit("F64");
-  EXPECT_EQ(function.text(TYPE_FIELD), "F64");
-  ASSERT_EQ(h.stack().count(), 1);
-  h.stack().undo();
-  EXPECT_EQ(h.tree(), before);
 }

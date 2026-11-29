@@ -7,26 +7,31 @@
 #include "editor/commands/add_return.hpp"
 #include "editor/commands/delete_parameter.hpp"
 #include "editor/commands/delete_return.hpp"
-#include "editor/core/field.hpp"
 #include "editor/diagram/conduit.hpp"
-#include "editor/diagram/field_text.hpp"
 #include "editor/diagram/function.hpp"
 #include "editor/diagram/parameter.hpp"
 #include "editor/diagram/return.hpp"
+#include "editor/diagram/shape/line_edit.hpp"
 #include "interaction.hpp"
 
+namespace diagram = fluir::editor::diagram;
+namespace pt = fluir::pt;
+namespace shape = fluir::editor::diagram::shape;
+using fluir::editor::AddParameter;
+using fluir::editor::AddReturn;
+using fluir::editor::DeleteParameter;
+using fluir::editor::DeleteReturn;
+using testutil::flushQueued;
+using testutil::Interaction;
+
 namespace {
-
-  namespace diagram = fluir::editor::diagram;
-  namespace pt = fluir::pt;
-  using fluir::editor::AddParameter;
-  using fluir::editor::AddReturn;
-  using fluir::editor::DeleteParameter;
-  using fluir::editor::DeleteReturn;
-  using fluir::editor::Field;
-  using testutil::Interaction;
-
   pt::FunctionDecl& fnOf(pt::ParseTree& tree) { return std::get<pt::FunctionDecl>(tree.declarations.at(1)); }
+
+  /** The name field of the parameter at the given row. */
+  shape::LineEdit& nameAt(Interaction& h, std::size_t row) {
+    const fluir::ID id = h.find<diagram::Function>(1).signature().input->parameters.at(row).id;
+    return *Interaction::directChildren<shape::LineEdit>(h.find<diagram::Parameter>(id)).at(0);
+  }
 
 }  // namespace
 
@@ -40,7 +45,7 @@ TEST(AddParameter, AppendsAnI32ParameterAfterTheLastAndUndoRemovesIt) {
   h.stack().push(new AddParameter(function));
 
   EXPECT_EQ(h.tree(), expected);
-  EXPECT_EQ(Interaction::fieldOf<diagram::FieldText>(function, {Field::Kind::ParamName, 1}).toPlainText(), "param2");
+  EXPECT_EQ(nameAt(h, 1).toPlainText(), "param2");
   EXPECT_NO_THROW(Interaction::terminalOf(h.find<diagram::Parameter>(10), true, 0));
   h.stack().undo();
   EXPECT_EQ(h.tree(), before);
@@ -118,10 +123,10 @@ TEST(DeleteParameter, LaterParametersMoveUpAndTheirFieldsFollow) {
 
   h.stack().push(new DeleteParameter(function, 2));
 
-  EXPECT_EQ(Interaction::fieldOf<diagram::FieldText>(function, {Field::Kind::ParamName, 0}).toPlainText(), "b");
+  EXPECT_EQ(nameAt(h, 0).toPlainText(), "b");
   h.stack().undo();
-  EXPECT_EQ(Interaction::fieldOf<diagram::FieldText>(function, {Field::Kind::ParamName, 0}).toPlainText(), "a");
-  EXPECT_EQ(Interaction::fieldOf<diagram::FieldText>(function, {Field::Kind::ParamName, 1}).toPlainText(), "b");
+  EXPECT_EQ(nameAt(h, 0).toPlainText(), "a");
+  EXPECT_EQ(nameAt(h, 1).toPlainText(), "b");
 }
 
 TEST(DeleteParameter, EditingAParameterThatMovedUpEditsIt) {
@@ -129,8 +134,9 @@ TEST(DeleteParameter, EditingAParameterThatMovedUpEditsIt) {
   auto& function = h.find<diagram::Function>(1);
   h.stack().push(new DeleteParameter(function, 2));
 
-  h.typeInto(Interaction::fieldOf<diagram::FieldText>(function, {Field::Kind::ParamName, 0}), "c");
+  h.typeInto(nameAt(h, 0), "c");
   h.key(Qt::Key_Return);
+  flushQueued();
 
   pt::ParseTree tree = h.tree();
   ASSERT_EQ(fnOf(tree).input->parameters.size(), 1U);

@@ -81,7 +81,9 @@ set(FLUIR_EDITOR_COMMANDS_SOURCES
     "commands/cut_conduits.cpp" "commands/set_call_arg_name.cpp"
     "commands/set_call_target.cpp" "commands/set_comment_text.cpp"
     "commands/set_constant_value.cpp" "commands/set_location.cpp"
-    "commands/set_operator.cpp"
+    "commands/set_operator.cpp" "commands/rename.cpp"
+    "commands/set_param_name.cpp" "commands/set_param_type.cpp"
+    "commands/set_return_type.cpp"
 )
 
 set(FLUIR_EDITOR_DIAGRAM_SOURCES

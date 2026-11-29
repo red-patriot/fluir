@@ -12,6 +12,7 @@
 #include "editor/diagram/parameter.hpp"
 #include "editor/diagram/return.hpp"
 #include "editor/diagram/scope.hpp"
+#include "editor/diagram/shape/line_edit.hpp"
 #include "editor/view/draw/function.hpp"
 
 namespace fluir::editor::diagram {
@@ -40,9 +41,6 @@ namespace fluir::editor::diagram {
     fluir::ID id() const override { return id_; }
     const FlowGraphLocation& location() const override { return location_; }
     Limits<Vec2i> sizeLimits() const override { return draw::sizeLimits(signature_); }
-    std::string text(Field field) const override;
-    bool accepts(Field field, std::string_view text) const override;
-    std::vector<std::string> choices(Field field) const override;
     const draw::Signature& signature() const { return signature_; }
     /** Where the body's nodes and conduits live. */
     Scope* body() const { return body_; }
@@ -75,20 +73,20 @@ namespace fluir::editor::diagram {
    private:
     void storeLocation(const FlowGraphLocation& location) override { location_ = location; }
     void arrange() override;
-    void write(Field field, std::string_view text) override;
     /** Creates the parameter with the given id from the signature. */
     Parameter* makeParameter(fluir::ID id);
     /** Creates the return with the given id from the signature. */
     Return* makeReturn(fluir::ID id);
     /** Deletes a parameter or return and the conduits ending on it. */
     void deletePart(QGraphicsItem* part);
-    /** Adds `parameter`'s fields, keyed by its position. */
-    void addParameterFields(Parameter& parameter);
+    /** Returns the parameter with the given id or null if none. */
+    const pt::FunctionParameter* parameterWith(fluir::ID id) const;
 
     fluir::ID id_;
     FlowGraphLocation location_;
     draw::Signature signature_;
     Scope* body_;
+    shape::LineEdit* name_;  // Owned through Qt
     std::vector<Parameter*> parameters_;
     Return* return_ = nullptr;
   };

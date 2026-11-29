@@ -15,9 +15,8 @@
 #include "editor/diagram/conditional.hpp"
 #include "editor/diagram/conduit.hpp"
 #include "editor/diagram/constant.hpp"
-#include "editor/diagram/field_text.hpp"
-#include "editor/diagram/field_view.hpp"
 #include "editor/diagram/function.hpp"
+#include "editor/diagram/shape/choice.hpp"
 #include "editor/diagram/shape/line_edit.hpp"
 #include "editor/diagram/unary.hpp"
 #include "editor/document/doc_command.hpp"
@@ -31,7 +30,6 @@ namespace draw = fluir::editor::draw;
 namespace pt = fluir::pt;
 namespace shape = fluir::editor::diagram::shape;
 using fluir::editor::elementAt;
-using fluir::editor::Field;
 using testutil::all;
 using testutil::flushQueued;
 using testutil::Interaction;
@@ -88,18 +86,23 @@ namespace {
   /** Returns the declaration of function with ID 1 */
   pt::FunctionDecl& declOf(pt::ParseTree& tree) { return *elementAt<pt::FunctionDecl>(tree, {1}); }
 
+  /** Returns the name field of the function. */
+  shape::LineEdit& nameFieldOf(const diagram::Function& function) {
+    return *Interaction::directChildren<shape::LineEdit>(function).at(0);
+  }
+
   std::string nameFieldText(const diagram::Function& function) {
-    return Interaction::fieldOf<diagram::FieldText>(function, {Field::Kind::Name}).toPlainText().toStdString();
+    return nameFieldOf(function).toPlainText().toStdString();
   }
 
   /** The name shown on the given param. */
   std::string shownName(const diagram::Parameter& param) {
-    return Interaction::directChildren<diagram::FieldText>(param).at(0)->toPlainText().toStdString();
+    return Interaction::directChildren<shape::LineEdit>(param).at(0)->toPlainText().toStdString();
   }
 
   /** The type shown on the parameter or return. */
   std::string shownType(const QGraphicsItem& part) {
-    return Interaction::directChildren<diagram::FieldView>(part).at(0)->text().toStdString();
+    return Interaction::directChildren<shape::Choice>(part).at(0)->text().toStdString();
   }
 
   void expectParts(Interaction& h, const diagram::Function& function, const pt::FunctionDecl& decl) {
@@ -770,7 +773,7 @@ TEST(TestSync, KeepsDraftInTheNameOfUnchangedSignature) {
   auto& function = h.find<diagram::Function>(1);
   pt::ParseTree tree = h.tree();
   elementAt<pt::Constant>(tree, {1, 5})->value = "2.0";
-  h.typeInto(Interaction::fieldOf<diagram::FieldText>(function, {Field::Kind::Name}), "draft");
+  h.typeInto(nameFieldOf(function), "draft");
   ASSERT_EQ("draft", nameFieldText(function));
 
   diagram::sync(tree, h.scene());

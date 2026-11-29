@@ -53,6 +53,9 @@ namespace fluir::editor::diagram {
     double hitPx_;
   };
 
+  /** Detaches the conduit from its terminals and deletes it. */
+  void deleteConduit(Conduit* conduit);
+
   /** Returns the full ID of the conduit. */
   fluir::FullID fullIdOf(const Conduit& conduit);
 

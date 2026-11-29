@@ -14,6 +14,7 @@
 #include "editor/commands/add_return.hpp"
 #include "editor/core/choices.hpp"
 #include "editor/core/identifier.hpp"
+#include "editor/diagram/conduit.hpp"
 #include "editor/diagram/context_menu.hpp"
 #include "editor/diagram/parameter.hpp"
 #include "editor/diagram/return.hpp"
@@ -60,24 +61,74 @@ namespace fluir::editor::diagram {
     location_(location),
     signature_(std::move(signature)),
     body_(new Scope(contentRect(frame(), ctx.layout.headerH()), this)) {
+    addFields(draw::labels(signature_, frame(), ctx.layout), *this);
     if (signature_.input) {
       for (const pt::FunctionParameter& param : signature_.input->parameters) {
-        parameters_.push_back(new Parameter(signature_, param.id, frame(), ctx, this));
-        parameters_.back()->setZValue(SIGNATURE_Z);
+        parameters_.push_back(makeParameter(param.id));
       }
     }
-    if (signature_.output && signature_.output->ret) {
-      return_ = new Return(signature_, signature_.output->ret->id, frame(), ctx, this);
-      return_->setZValue(SIGNATURE_Z);
-    }
-    addFields(draw::labels(signature_, frame(), ctx.layout), *this);
-    for (Parameter* parameter : parameters_) {
-      addParameterFields(*parameter);
-    }
-    if (return_ != nullptr) {
-      addFields(draw::labels(signature_, return_->id(), localRect(*return_), ctx.layout), *return_);
+    if (hasReturn(signature_)) {
+      return_ = makeReturn(signature_.output->ret->id);
     }
     init(ResizeAxes::XY);
+  }
+
+  void Function::show(draw::Signature signature, const FlowGraphLocation& location) {
+    std::erase_if(parameters_, [&](Parameter* parameter) {
+      if (signature.input &&
+          std::ranges::contains(signature.input->parameters, parameter->id(), &pt::FunctionParameter::id)) {
+        return false;
+      }
+      deletePart(parameter);
+      return true;
+    });
+    if (return_ != nullptr && !(hasReturn(signature) && signature.output->ret->id == return_->id())) {
+      deletePart(return_);
+      return_ = nullptr;
+    }
+
+    prepareGeometryChange();
+    signature_ = std::move(signature);
+    location_ = location;
+
+    std::vector<Parameter*> ordered;
+    if (signature_.input) {
+      for (const pt::FunctionParameter& param : signature_.input->parameters) {
+        const auto kept = std::ranges::find(parameters_, param.id, &Parameter::id);
+        ordered.push_back(kept != parameters_.end() ? *kept : makeParameter(param.id));
+      }
+    }
+    parameters_ = std::move(ordered);
+    if (return_ == nullptr && hasReturn(signature_)) {
+      return_ = makeReturn(signature_.output->ret->id);
+    }
+    redisplay();
+  }
+
+  Parameter* Function::makeParameter(fluir::ID id) {
+    auto* parameter = new Parameter(signature_, id, frame(), ctx_, this);
+    parameter->setZValue(SIGNATURE_Z);
+    addParameterFields(*parameter);
+    return parameter;
+  }
+
+  Return* Function::makeReturn(fluir::ID id) {
+    auto* ret = new Return(signature_, id, frame(), ctx_, this);
+    ret->setZValue(SIGNATURE_Z);
+    addFields(draw::labels(signature_, id, localRect(*ret), ctx_.layout), *ret);
+    return ret;
+  }
+
+  void Function::deletePart(QGraphicsItem* part) {
+    const auto onPart = [part](const Terminal* end) { return end->parentItem() == part; };
+    for (QGraphicsItem* child : body_->childItems()) {
+      auto* conduit = dynamic_cast<Conduit*>(child);
+      if (conduit && (onPart(conduit->source()) || std::ranges::any_of(conduit->sinks(), onPart))) {
+        deleteConduit(conduit);
+      }
+    }
+    // The function owns it through a raw pointer: delete is how to remove it early
+    delete part;
   }
 
   void Function::addParameter(pt::FunctionParameter data) {
@@ -85,10 +136,7 @@ namespace fluir::editor::diagram {
       signature_.input.emplace();
     }
     signature_.input->parameters.push_back(data);
-    auto* parameter = new Parameter(signature_, data.id, frame(), ctx_, this);
-    parameter->setZValue(SIGNATURE_Z);
-    addParameterFields(*parameter);
-    parameters_.push_back(parameter);
+    parameters_.push_back(makeParameter(data.id));
     arrange();
   }
 
@@ -141,9 +189,7 @@ namespace fluir::editor::diagram {
       signature_.output.emplace();
     }
     signature_.output->ret = data;
-    return_ = new Return(signature_, data.id, frame(), ctx_, this);
-    return_->setZValue(SIGNATURE_Z);
-    addFields(draw::labels(signature_, data.id, localRect(*return_), ctx_.layout), *return_);
+    return_ = makeReturn(data.id);
   }
 
   Function::RemovedReturn Function::removeReturn() {
@@ -173,9 +219,11 @@ namespace fluir::editor::diagram {
     body_->setRect(contentRect(frame(), ctx_.layout.headerH()));
     for (Parameter* parameter : parameters_) {
       parameter->place(draw::paramOrReturnRect(signature_, parameter->id(), frame(), ctx_.layout));
+      placeFields(draw::labels(signature_, parameter->id(), localRect(*parameter), ctx_.layout));
     }
     if (return_ != nullptr) {
       return_->place(draw::paramOrReturnRect(signature_, return_->id(), frame(), ctx_.layout));
+      placeFields(draw::labels(signature_, return_->id(), localRect(*return_), ctx_.layout));
     }
     placeFields(draw::labels(signature_, frame(), ctx_.layout));
   }

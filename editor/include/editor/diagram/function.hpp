@@ -34,6 +34,9 @@ namespace fluir::editor::diagram {
 
     Function(fluir::ID id, FlowGraphLocation location, draw::Signature signature, const EditorContext& ctx);
 
+    /** Shows signature at the given location. */
+    void show(draw::Signature signature, const FlowGraphLocation& location);
+
     fluir::ID id() const override { return id_; }
     const FlowGraphLocation& location() const override { return location_; }
     Limits<Vec2i> sizeLimits() const override { return draw::sizeLimits(signature_); }
@@ -73,6 +76,12 @@ namespace fluir::editor::diagram {
     void storeLocation(const FlowGraphLocation& location) override { location_ = location; }
     void arrange() override;
     void write(Field field, std::string_view text) override;
+    /** Creates the parameter with the given id from the signature. */
+    Parameter* makeParameter(fluir::ID id);
+    /** Creates the return with the given id from the signature. */
+    Return* makeReturn(fluir::ID id);
+    /** Deletes a parameter or return and the conduits ending on it. */
+    void deletePart(QGraphicsItem* part);
     /** Adds `parameter`'s fields, keyed by its position. */
     void addParameterFields(Parameter& parameter);
 

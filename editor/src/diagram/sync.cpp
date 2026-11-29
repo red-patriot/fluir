@@ -68,12 +68,6 @@ namespace fluir::editor::diagram {
       return out;
     }
 
-    void deleteConduit(Conduit* conduit) {
-      conduit->detach();
-      // The parent item owns it through a raw pointer: delete is how to remove it early
-      delete conduit;
-    }
-
     /** Deletes `node`, first dropping the conduits that end on it so none is left dangling. */
     void deleteNode(FluirNode* node, const Scope& scope) {
       const auto onNode = [node](const Terminal* end) { return end->endpoint() == node; };
@@ -180,11 +174,14 @@ namespace fluir::editor::diagram {
       return std::visit(fluir::util::Overloaded{
                           [&](const pt::Comment& c) { return updateLeaf<Comment>(item, c); },
                           [&](const pt::FunctionDecl& fn) {
-                            const auto* function = dynamic_cast<Function*>(&item);
+                            auto* function = dynamic_cast<Function*>(&item);
                             if (!function) {
                               return false;
                             }
-                            place(item, fn.location);
+                            const draw::Signature signature{.name = fn.name, .input = fn.input, .output = fn.output};
+                            if (function->location() != fn.location || function->signature() != signature) {
+                              function->show(signature, fn.location);
+                            }
                             syncBlock(fn.body, *function->body());
                             return true;
                           },

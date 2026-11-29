@@ -15,18 +15,23 @@
 #include "editor/diagram/conditional.hpp"
 #include "editor/diagram/conduit.hpp"
 #include "editor/diagram/constant.hpp"
+#include "editor/diagram/field_text.hpp"
+#include "editor/diagram/field_view.hpp"
 #include "editor/diagram/function.hpp"
 #include "editor/diagram/shape/line_edit.hpp"
 #include "editor/diagram/unary.hpp"
 #include "editor/document/doc_command.hpp"
 #include "editor/document/module_document.hpp"
 #include "editor/document/tree_path.hpp"
+#include "editor/view/draw/function.hpp"
 #include "interaction.hpp"
 
 namespace diagram = fluir::editor::diagram;
+namespace draw = fluir::editor::draw;
 namespace pt = fluir::pt;
 namespace shape = fluir::editor::diagram::shape;
 using fluir::editor::elementAt;
+using fluir::editor::Field;
 using testutil::all;
 using testutil::flushQueued;
 using testutil::Interaction;
@@ -78,6 +83,59 @@ namespace {
     conduit.id = dest;
     block.conduits.erase(src);
     block.conduits.emplace(dest, std::move(conduit));
+  }
+
+  /** Returns the declaration of function with ID 1 */
+  pt::FunctionDecl& declOf(pt::ParseTree& tree) { return *elementAt<pt::FunctionDecl>(tree, {1}); }
+
+  std::string nameFieldText(const diagram::Function& function) {
+    return Interaction::fieldOf<diagram::FieldText>(function, {Field::Kind::Name}).toPlainText().toStdString();
+  }
+
+  /** The name shown on the given param. */
+  std::string shownName(const diagram::Parameter& param) {
+    return Interaction::directChildren<diagram::FieldText>(param).at(0)->toPlainText().toStdString();
+  }
+
+  /** The type shown on the parameter or return. */
+  std::string shownType(const QGraphicsItem& part) {
+    return Interaction::directChildren<diagram::FieldView>(part).at(0)->text().toStdString();
+  }
+
+  void expectParts(Interaction& h, const diagram::Function& function, const pt::FunctionDecl& decl) {
+    const draw::Signature signature{.name = decl.name, .input = decl.input, .output = decl.output};
+    const fluir::editor::Rect frame{0, 0, decl.location.width * h.unit(), decl.location.height * h.unit()};
+    const auto expectPlaced = [&](const QGraphicsItem& part, fluir::ID id) {
+      const fluir::editor::Rect rect = draw::paramOrReturnRect(signature, id, frame, h.ctx().layout);
+      EXPECT_EQ(QPointF(rect.x, rect.y), part.pos()) << "part " << id;
+    };
+
+    const std::vector<pt::FunctionParameter> params =
+      decl.input ? decl.input->parameters : std::vector<pt::FunctionParameter>{};
+    EXPECT_EQ(params.size(), Interaction::directChildren<diagram::Parameter>(function).size());
+    ASSERT_EQ(params.size(), function.parameters().size());
+    for (std::size_t i = 0; i < params.size(); ++i) {
+      const diagram::Parameter& item = *function.parameters()[i];
+      ASSERT_EQ(params[i].id, item.id());
+      expectPlaced(item, item.id());
+      EXPECT_EQ(params[i].name, shownName(item));
+      EXPECT_EQ(params[i].typeName, shownType(item));
+    }
+
+    const bool hasReturn = decl.output && decl.output->ret;
+    EXPECT_EQ(hasReturn ? 1u : 0u, Interaction::directChildren<diagram::Return>(function).size());
+    ASSERT_EQ(hasReturn, function.ret() != nullptr);
+    if (hasReturn) {
+      ASSERT_EQ(decl.output->ret->id, function.ret()->id());
+      expectPlaced(*function.ret(), function.ret()->id());
+      EXPECT_EQ(decl.output->ret->typeName, shownType(*function.ret()));
+    }
+  }
+
+  void expectRouted(const diagram::Function& function) {
+    for (const diagram::Conduit* conduit : Interaction::directChildren<diagram::Conduit>(*function.body())) {
+      EXPECT_TRUE(testutil::routed(*conduit)) << "conduit " << conduit->id();
+    }
   }
 
   pt::Constant newConstant(fluir::ID id) {
@@ -545,4 +603,177 @@ TEST(TestSync, DeleteAndUndoWork) {
   ASSERT_EQ(1, count<diagram::Conduit>(h, 5));
   EXPECT_EQ(&outputOf(h.find<diagram::Constant>(3)), h.find<diagram::Conduit>(5).source());
   EXPECT_EQ(original, h.tree());
+}
+
+TEST(TestSync, ShowsFunctionsNewName) {
+  Interaction h("interaction/wired_function.fl");
+  auto& function = h.find<diagram::Function>(1);
+  pt::ParseTree tree = h.tree();
+  declOf(tree).name = "renamed";
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&function, &h.find<diagram::Function>(1));
+  EXPECT_EQ("renamed", nameFieldText(function));
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, UpdatesParameter) {
+  Interaction h("interaction/wired_function.fl");
+  auto& function = h.find<diagram::Function>(1);
+  diagram::Parameter* param = function.parameters().at(0);
+  pt::ParseTree tree = h.tree();
+  declOf(tree).input->parameters[0] = {.id = 2, .name = "renamed", .typeName = "I8"};
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&function, &h.find<diagram::Function>(1));
+  ASSERT_EQ(std::vector{param}, function.parameters());
+  expectParts(h, function, declOf(tree));
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, AddsParameter) {
+  Interaction h("interaction/wired_function.fl");
+  auto& function = h.find<diagram::Function>(1);
+  diagram::Parameter* kept = function.parameters().at(0);
+  pt::ParseTree tree = h.tree();
+  auto& params = declOf(tree).input->parameters;
+  params.insert(params.begin(), {.id = 12, .name = "added", .typeName = "I32"});
+  bodyOf(tree).conduits.at(6).input = 12;
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&function, &h.find<diagram::Function>(1));
+  expectParts(h, function, declOf(tree));
+  EXPECT_EQ(kept, function.parameters().at(1));
+  EXPECT_EQ(&outputOf(*function.parameters().at(0)), h.find<diagram::Conduit>(6).source());
+  expectRouted(function);
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, AddsParameterToFunctionWithoutInputBlock) {
+  Interaction h("read/simple_binary_expr.fl");
+  auto& function = h.find<diagram::Function>(1);
+  pt::ParseTree tree = h.tree();
+  ASSERT_FALSE(declOf(tree).input.has_value());
+  declOf(tree).input = pt::FunctionInputBlock{.parameters = {{.id = 12, .name = "added", .typeName = "I32"}}};
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&function, &h.find<diagram::Function>(1));
+  expectParts(h, function, declOf(tree));
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, RemovesWiredParameter) {
+  Interaction h("interaction/two_params.fl");
+  auto& function = h.find<diagram::Function>(1);
+  diagram::Parameter* kept = function.parameters().at(1);
+  pt::ParseTree tree = h.tree();
+  auto& params = declOf(tree).input->parameters;
+  params.erase(params.begin());
+  bodyOf(tree).conduits.erase(6);
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&function, &h.find<diagram::Function>(1));
+  expectParts(h, function, declOf(tree));
+  EXPECT_EQ(std::vector{kept}, function.parameters());
+  EXPECT_EQ(0, count<diagram::Conduit>(h, 6));
+  expectRouted(function);
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, RemovesInputBlockWithLastParam) {
+  Interaction h("interaction/wired_function.fl");
+  auto& function = h.find<diagram::Function>(1);
+  pt::ParseTree tree = h.tree();
+  declOf(tree).input.reset();
+  bodyOf(tree).conduits.erase(6);
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&function, &h.find<diagram::Function>(1));
+  expectParts(h, function, declOf(tree));
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, ReordersParameters) {
+  Interaction h("interaction/two_params.fl");
+  auto& function = h.find<diagram::Function>(1);
+  diagram::Parameter* first = function.parameters().at(0);
+  diagram::Parameter* second = function.parameters().at(1);
+  pt::ParseTree tree = h.tree();
+  auto& params = declOf(tree).input->parameters;
+  std::swap(params[0], params[1]);
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&function, &h.find<diagram::Function>(1));
+  EXPECT_EQ((std::vector{second, first}), function.parameters());
+  expectParts(h, function, declOf(tree));
+  expectRouted(function);
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, AddsReturn) {
+  Interaction h("read/simple_binary_expr.fl");
+  auto& function = h.find<diagram::Function>(1);
+  pt::ParseTree tree = h.tree();
+  declOf(tree).output = pt::FunctionOutputBlock{.ret = pt::FunctionReturn{.id = 9, .typeName = "F64"}};
+  bodyOf(tree).conduits.emplace(6,
+                                pt::Conduit{.id = 6, .input = 1, .index = 0, .children = {{.target = 9, .index = 0}}});
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&function, &h.find<diagram::Function>(1));
+  expectParts(h, function, declOf(tree));
+  expectRouted(function);
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, RemovesWiredReturn) {
+  Interaction h("interaction/wired_function.fl");
+  auto& function = h.find<diagram::Function>(1);
+  pt::ParseTree tree = h.tree();
+  declOf(tree).output.reset();
+  bodyOf(tree).conduits.erase(7);
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&function, &h.find<diagram::Function>(1));
+  expectParts(h, function, declOf(tree));
+  EXPECT_EQ(0, count<diagram::Conduit>(h, 7));
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, ReplacesReturnWithAnotherId) {
+  Interaction h("interaction/wired_function.fl");
+  auto& function = h.find<diagram::Function>(1);
+  pt::ParseTree tree = h.tree();
+  declOf(tree).output->ret = pt::FunctionReturn{.id = 12, .typeName = "I32"};
+  bodyOf(tree).conduits.at(7).children = {{.target = 12, .index = 0}};
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ(&function, &h.find<diagram::Function>(1));
+  expectParts(h, function, declOf(tree));
+  ASSERT_NE(nullptr, function.ret());
+  EXPECT_EQ(std::vector{&inputOf(*function.ret())}, h.find<diagram::Conduit>(7).sinks());
+  expectRouted(function);
+  EXPECT_EQ(tree, h.tree());
+}
+
+TEST(TestSync, KeepsDraftInTheNameOfUnchangedSignature) {
+  Interaction h("interaction/wired_function.fl");
+  auto& function = h.find<diagram::Function>(1);
+  pt::ParseTree tree = h.tree();
+  elementAt<pt::Constant>(tree, {1, 5})->value = "2.0";
+  h.typeInto(Interaction::fieldOf<diagram::FieldText>(function, {Field::Kind::Name}), "draft");
+  ASSERT_EQ("draft", nameFieldText(function));
+
+  diagram::sync(tree, h.scene());
+
+  EXPECT_EQ("draft", nameFieldText(function));
 }

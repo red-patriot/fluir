@@ -114,6 +114,12 @@ namespace fluir::editor::diagram {
     setPath(path);
   }
 
+  void deleteConduit(Conduit* conduit) {
+    conduit->detach();
+    // The parent item owns it through a raw pointer: delete is how to remove it early
+    delete conduit;
+  }
+
   fluir::FullID fullIdOf(const Conduit& conduit) {
     fluir::FullID path = pathOf(static_cast<const Scope&>(*conduit.parentItem()));
     path.push_back(conduit.id());

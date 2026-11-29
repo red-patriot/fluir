@@ -53,6 +53,9 @@ namespace fluir::editor::diagram {
     double hitPx_;
   };
 
+  /** Returns the full ID of the conduit. */
+  fluir::FullID fullIdOf(const Conduit& conduit);
+
 }  // namespace fluir::editor::diagram
 
 #endif

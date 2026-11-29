@@ -29,17 +29,14 @@
 #include "editor/view/draw/conditional.hpp"
 #include "interaction.hpp"
 
-// A right-click selects what it lands on and pops that thing's menu. Each entry pushes the same edit as its command.
+namespace diagram = fluir::editor::diagram;
+namespace draw = fluir::editor::draw;
+namespace pt = fluir::pt;
+using testutil::Interaction;
 
 namespace {
-
-  namespace diagram = fluir::editor::diagram;
-  namespace draw = fluir::editor::draw;
-  namespace pt = fluir::pt;
-  using testutil::Interaction;
-
-  constexpr draw::PortRef kCondition{};
-  constexpr draw::PortRef kFirstInput{.output = false, .index = 1};
+  constexpr draw::PortRef CONDITION{};
+  constexpr draw::PortRef FIRST_INPUT{.output = false, .index = 1};
 
   QStringList entries(const QMenu& menu) {
     QStringList out;
@@ -64,7 +61,6 @@ namespace {
     throw std::logic_error("no such entry");
   }
 
-  // Triggers `text` in the open menu, then closes it.
   void pick(const QString& text) {
     entry(text)->trigger();
     if (QMenu* open = Interaction::popup()) {
@@ -72,7 +68,6 @@ namespace {
     }
   }
 
-  // The tree a fresh page over `fixture` exports after `make(page)` is pushed.
   template <typename Make>
   pt::ParseTree afterPushing(const std::string& fixture, Make make) {
     Interaction twin{fixture};
@@ -80,7 +75,6 @@ namespace {
     return twin.tree();
   }
 
-  // A point in `container`'s header, a quarter of the way in from its left.
   QPoint headerOf(Interaction& h, const QGraphicsItem& container) {
     const QRectF frame = container.sceneBoundingRect();
     return h.aim(container, QPointF(-frame.width() / 4, h.ctx().layout.headerH() / 2 - frame.height() / 2));
@@ -97,7 +91,7 @@ namespace {
 
 }  // namespace
 
-TEST(ContextMenu, AFunctionsHeaderSelectsItAndOffersItsEdits) {
+TEST(TestContextMenu, AFunctionsHeaderSelectsItAndOffersItsEdits) {
   Interaction h{"interaction/wired_function.fl"};
   auto& function = h.find<diagram::Function>(1);
 
@@ -109,7 +103,7 @@ TEST(ContextMenu, AFunctionsHeaderSelectsItAndOffersItsEdits) {
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&function});
 }
 
-TEST(ContextMenu, AFunctionsMoveGripOpensTheSameMenu) {
+TEST(TestContextMenu, AFunctionsMoveGripOpensTheSameMenu) {
   Interaction h{"interaction/wired_function.fl"};
 
   h.contextClick(h.aim(*Interaction::directChildren<diagram::MoveGrip>(h.find<diagram::Function>(1)).at(0)));
@@ -118,7 +112,7 @@ TEST(ContextMenu, AFunctionsMoveGripOpensTheSameMenu) {
   EXPECT_EQ(entries(*Interaction::popup()), (QStringList{"Add parameter", "Add return", "Delete"}));
 }
 
-TEST(ContextMenu, AddParameterPushesOneAddParameter) {
+TEST(TestContextMenu, AddParameterPushesOneAddParameter) {
   const pt::ParseTree expected = afterPushing("interaction/wired_function.fl", [](Interaction& twin) {
     return new fluir::editor::AddParameter(twin.find<diagram::Function>(1));
   });
@@ -131,7 +125,7 @@ TEST(ContextMenu, AddParameterPushesOneAddParameter) {
   EXPECT_EQ(h.stack().count(), 1);
 }
 
-TEST(ContextMenu, AddReturnPushesAddReturnOnAFunctionWithoutOne) {
+TEST(TestContextMenu, AddReturnPushesAddReturnOnAFunctionWithoutOne) {
   const pt::ParseTree expected = afterPushing("read/function_with_input_only.fl", [](Interaction& twin) {
     return new fluir::editor::AddReturn(twin.find<diagram::Function>(1));
   });
@@ -144,7 +138,7 @@ TEST(ContextMenu, AddReturnPushesAddReturnOnAFunctionWithoutOne) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(ContextMenu, AConditionalsHeaderSelectsItAndOffersItsEdits) {
+TEST(TestContextMenu, AConditionalsHeaderSelectsItAndOffersItsEdits) {
   Interaction h{"interaction/ported_conditional.fl"};
   auto& conditional = h.find<diagram::Conditional>(2);
 
@@ -155,7 +149,7 @@ TEST(ContextMenu, AConditionalsHeaderSelectsItAndOffersItsEdits) {
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&conditional});
 }
 
-TEST(ContextMenu, AddInputAndAddOutputPushAddPort) {
+TEST(TestContextMenu, AddInputAndAddOutputPushAddPort) {
   for (const bool output : {false, true}) {
     const pt::ParseTree expected = afterPushing("interaction/ported_conditional.fl", [output](Interaction& twin) {
       return new fluir::editor::AddPort(twin.find<diagram::Conditional>(2), output);
@@ -169,14 +163,14 @@ TEST(ContextMenu, AddInputAndAddOutputPushAddPort) {
   }
 }
 
-TEST(ContextMenu, DeletePortPushesDeletePort) {
+TEST(TestContextMenu, DeletePortPushesDeletePort) {
   const pt::ParseTree expected = afterPushing("interaction/ported_conditional.fl", [](Interaction& twin) {
-    return new fluir::editor::DeletePort(twin.find<diagram::Conditional>(2), kFirstInput);
+    return new fluir::editor::DeletePort(twin.find<diagram::Conditional>(2), FIRST_INPUT);
   });
   Interaction h{"interaction/ported_conditional.fl"};
   auto& conditional = h.find<diagram::Conditional>(2);
 
-  h.contextClick(h.aim(portOf(conditional, kFirstInput)));
+  h.contextClick(h.aim(portOf(conditional, FIRST_INPUT)));
   ASSERT_NE(Interaction::popup(), nullptr);
   EXPECT_EQ(entries(*Interaction::popup()), QStringList{"Delete port"});
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&conditional});
@@ -185,17 +179,17 @@ TEST(ContextMenu, DeletePortPushesDeletePort) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(ContextMenu, TheConditionPortOffersNoMenu) {
+TEST(TestContextMenu, TheConditionPortOffersNoMenu) {
   Interaction h{"interaction/ported_conditional.fl"};
   const pt::ParseTree before = h.tree();
 
-  h.contextClick(h.aim(portOf(h.find<diagram::Conditional>(2), kCondition)));
+  h.contextClick(h.aim(portOf(h.find<diagram::Conditional>(2), CONDITION)));
 
   EXPECT_EQ(Interaction::popup(), nullptr);
   EXPECT_EQ(h.tree(), before);
 }
 
-TEST(ContextMenu, DeleteOnAParameterPushesDeleteParameter) {
+TEST(TestContextMenu, DeleteOnAParameterPushesDeleteParameter) {
   const pt::ParseTree expected = afterPushing("interaction/wired_function.fl", [](Interaction& twin) {
     return new fluir::editor::DeleteParameter(twin.find<diagram::Function>(1), 2);
   });
@@ -210,7 +204,7 @@ TEST(ContextMenu, DeleteOnAParameterPushesDeleteParameter) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(ContextMenu, DeleteOnAReturnPushesDeleteReturn) {
+TEST(TestContextMenu, DeleteOnAReturnPushesDeleteReturn) {
   const pt::ParseTree expected = afterPushing("interaction/wired_function.fl", [](Interaction& twin) {
     return new fluir::editor::DeleteReturn(twin.find<diagram::Function>(1));
   });
@@ -222,12 +216,13 @@ TEST(ContextMenu, DeleteOnAReturnPushesDeleteReturn) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(ContextMenu, DeleteOnANodeMatchesTheDeleteKey) {
+TEST(TestContextMenu, DeleteOnANodeMatchesTheDeleteKey) {
   pt::ParseTree expected;
   {
     Interaction twin{"interaction/fan_out.fl"};
     twin.select(twin.find<diagram::Constant>(1));
     twin.key(Qt::Key_Delete);
+    testutil::flushQueued();
     expected = twin.tree();
   }
   Interaction h{"interaction/fan_out.fl"};
@@ -238,14 +233,33 @@ TEST(ContextMenu, DeleteOnANodeMatchesTheDeleteKey) {
   EXPECT_EQ(entries(*Interaction::popup()), QStringList{"Delete"});
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&constant});
   pick("Delete");
+  testutil::flushQueued();
 
   EXPECT_EQ(h.tree(), expected);
   EXPECT_EQ(h.stack().count(), 1);
 }
 
-TEST(ContextMenu, DeleteOnAConduitRemovesIt) {
+TEST(TestContextMenu, CanDeleteNode) {
   Interaction h{"interaction/fan_out.fl"};
-  pt::ParseTree expected = h.tree();
+  const pt::ParseTree before = h.tree();
+  pt::ParseTree expected = before;
+  auto& body = std::get<pt::FunctionDecl>(expected.declarations.at(1)).body;
+  body.nodes.erase(1);
+  body.conduits.erase(4);
+
+  h.contextClick(h.body(h.find<diagram::Constant>(1)));
+  pick("Delete");
+
+  EXPECT_EQ(h.doc().tree(), expected);
+  EXPECT_EQ(h.tree(), before);
+  testutil::flushQueued();
+  EXPECT_EQ(h.tree(), expected);
+}
+
+TEST(TestContextMenu, CanDeleteConduit) {
+  Interaction h{"interaction/fan_out.fl"};
+  const pt::ParseTree before = h.tree();
+  pt::ParseTree expected = before;
   std::get<pt::FunctionDecl>(expected.declarations.at(1)).body.conduits.erase(6);
   auto& conduit = h.find<diagram::Conduit>(6);
 
@@ -255,10 +269,13 @@ TEST(ContextMenu, DeleteOnAConduitRemovesIt) {
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&conduit});
   pick("Delete");
 
+  EXPECT_EQ(h.doc().tree(), expected);
+  EXPECT_EQ(h.tree(), before);
+  testutil::flushQueued();
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(ContextMenu, DismissingTheMenuChangesNothing) {
+TEST(TestContextMenu, CanDismissMenu) {
   Interaction h{"interaction/fan_out.fl"};
   const pt::ParseTree before = h.tree();
 

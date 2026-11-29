@@ -9,6 +9,7 @@
 #include <QEvent>
 #include <QGraphicsItem>
 #include <QMenu>
+#include <QMouseEvent>
 #include <QPoint>
 #include <QPointF>
 #include <QString>
@@ -209,6 +210,12 @@ namespace testutil {
     void click(QPoint at) {
       press(at);
       release(at);
+    }
+    /** A left release that leaves scene sync pending. */
+    void releaseWithoutFlushing(QPoint at) {
+      QMouseEvent event(
+        QEvent::MouseButtonRelease, at, view().viewport()->mapToGlobal(at), Qt::LeftButton, Qt::NoButton, {});
+      QApplication::sendEvent(view().viewport(), &event);
     }
     void drag(QPoint from, QPoint to) {
       press(from);

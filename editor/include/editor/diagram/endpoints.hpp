@@ -31,6 +31,9 @@ namespace fluir::editor::diagram {
     std::unordered_map<fluir::ID, Terminals> terminals_;
   };
 
+  /** Returns the ID of the element used to connect to the given terminal. */
+  fluir::ID endpointIdOf(const Terminal& terminal);
+
   /** The terminals that are directly on the item. */
   Terminals terminalsOf(const QGraphicsItem& item);
 

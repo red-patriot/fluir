@@ -10,9 +10,9 @@
 #include <utility>
 #include <vector>
 
-#include "editor/commands/add_node.hpp"
 #include "editor/core/intelligence.hpp"
 #include "editor/core/scope_path.hpp"
+#include "editor/diagram/add.hpp"
 #include "editor/diagram/conditional.hpp"
 #include "editor/diagram/export.hpp"
 #include "editor/diagram/grid.hpp"
@@ -67,8 +67,7 @@ namespace fluir::editor::diagram {
     }
     const Vec2i at = nearestGridPoint(event->pos(), scene.context().layout.unitPx);
     popUpCompletions(std::move(labels), event->screenPos(), [this, options = std::move(options), at](qsizetype picked) {
-      ModuleScene::of(*this).undoStack().push(
-        new AddNode(*this, options[static_cast<std::size_t>(picked)].prototype, at));
+      addNode(*this, options[static_cast<std::size_t>(picked)].prototype, at);
     });
   }
 

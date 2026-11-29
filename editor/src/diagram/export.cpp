@@ -6,36 +6,21 @@
 #include "editor/diagram/conditional.hpp"
 #include "editor/diagram/conduit.hpp"
 #include "editor/diagram/constant.hpp"
+#include "editor/diagram/endpoints.hpp"
 #include "editor/diagram/function.hpp"
-#include "editor/diagram/parameter.hpp"
-#include "editor/diagram/port.hpp"
-#include "editor/diagram/return.hpp"
 #include "editor/diagram/terminal.hpp"
 #include "editor/diagram/unary.hpp"
 
 namespace fluir::editor::diagram {
   namespace {
 
-    fluir::ID endpointOf(const Terminal& terminal) {
-      const QGraphicsItem* owner = terminal.parentItem();
-      if (const auto* node = dynamic_cast<const FluirNode*>(owner)) {
-        return node->id();
-      }
-      if (const auto* param = dynamic_cast<const Parameter*>(owner)) {
-        return param->id();
-      }
-      if (const auto* ret = dynamic_cast<const Return*>(owner)) {
-        return ret->id();
-      }
-      const auto& port = dynamic_cast<const Port&>(*owner);
-      return &terminal == port.outer() ? dynamic_cast<const Conditional&>(*port.parentItem()).id() : port.innerId();
-    }
-
     pt::Conduit conduitOf(const Conduit& conduit) {
-      pt::Conduit out{
-        .id = conduit.id(), .input = endpointOf(*conduit.source()), .index = conduit.source()->index(), .children = {}};
+      pt::Conduit out{.id = conduit.id(),
+                      .input = endpointIdOf(*conduit.source()),
+                      .index = conduit.source()->index(),
+                      .children = {}};
       for (const Terminal* sink : conduit.sinks()) {
-        out.children.push_back({.target = endpointOf(*sink), .index = sink->index()});
+        out.children.push_back({.target = endpointIdOf(*sink), .index = sink->index()});
       }
       return out;
     }

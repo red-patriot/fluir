@@ -8,9 +8,9 @@
 #include <utility>
 #include <vector>
 
-#include "editor/commands/add_node.hpp"
-#include "editor/commands/delete_node.hpp"
-#include "editor/commands/legacy_delete_conduit.hpp"
+#include "editor/commands/delete_conduit.hpp"
+#include "editor/commands/delete_element.hpp"
+#include "editor/diagram/add.hpp"
 #include "editor/diagram/conduit.hpp"
 #include "editor/diagram/export.hpp"
 #include "editor/diagram/grid.hpp"
@@ -32,9 +32,9 @@ namespace fluir::editor {
     } else if (event->key() == Qt::Key_Delete && !selectedItems().isEmpty()) {
       QGraphicsItem* selected = selectedItems().front();
       if (auto* node = dynamic_cast<diagram::FluirNode*>(selected)) {
-        undoStack().push(new DeleteNode(*node));
+        execute(std::make_unique<DeleteElement>(diagram::fullIdOf(*node)));
       } else if (auto* conduit = dynamic_cast<diagram::Conduit*>(selected)) {
-        undoStack().push(new LegacyDeleteConduit(*conduit));
+        execute(std::make_unique<DeleteConduit>(diagram::fullIdOf(*conduit)));
       }
       event->accept();
     }
@@ -52,7 +52,7 @@ namespace fluir::editor {
     }
     const Vec2i at = diagram::nearestGridPoint(event->scenePos(), ctx_.layout.unitPx);
     popUpCompletions(std::move(labels), event->screenPos(), [this, options = std::move(options), at](qsizetype picked) {
-      undoStack().push(new AddNode(*this, options[static_cast<std::size_t>(picked)].prototype, at));
+      diagram::addDeclaration(*this, options[static_cast<std::size_t>(picked)].prototype, at);
     });
     event->accept();
   }

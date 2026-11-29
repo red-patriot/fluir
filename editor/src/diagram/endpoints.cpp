@@ -42,6 +42,21 @@ namespace fluir::editor::diagram {
     return it == terminals_.end() ? nullptr : at(it->second.inputs, index);
   }
 
+  fluir::ID endpointIdOf(const Terminal& terminal) {
+    const QGraphicsItem* owner = terminal.parentItem();
+    if (const auto* node = dynamic_cast<const FluirNode*>(owner)) {
+      return node->id();
+    }
+    if (const auto* param = dynamic_cast<const Parameter*>(owner)) {
+      return param->id();
+    }
+    if (const auto* ret = dynamic_cast<const Return*>(owner)) {
+      return ret->id();
+    }
+    const auto& port = dynamic_cast<const Port&>(*owner);
+    return &terminal == port.outer() ? dynamic_cast<const Conditional&>(*port.parentItem()).id() : port.innerId();
+  }
+
   Terminals terminalsOf(const QGraphicsItem& owner) {
     Terminals out;
     for (QGraphicsItem* child : owner.childItems()) {

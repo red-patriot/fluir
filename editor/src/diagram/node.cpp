@@ -8,7 +8,7 @@
 #include <QMenu>
 #include <utility>
 
-#include "editor/commands/delete_node.hpp"
+#include "editor/commands/delete_element.hpp"
 #include "editor/core/field.hpp"
 #include "editor/diagram/context_menu.hpp"
 #include "editor/diagram/edits.hpp"
@@ -60,7 +60,8 @@ namespace fluir::editor::diagram {
       menu->addSeparator();
     }
     selectAlone();
-    addEntry(*menu, "Delete", [this] { ModuleScene::of(*this).undoStack().push(new DeleteNode(*this)); });
+    addEntry(
+      *menu, "Delete", [this] { ModuleScene::of(*this).execute(std::make_unique<DeleteElement>(fullIdOf(*this))); });
     popUp(std::move(menu), event->screenPos());
   }
 

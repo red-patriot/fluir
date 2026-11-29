@@ -1,6 +1,5 @@
 #include "editor/app/module_page.hpp"
 
-#include <algorithm>
 #include <filesystem>
 #include <optional>
 #include <QAction>
@@ -16,12 +15,12 @@
 #include <gtest/gtest.h>
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
-#include "editor/commands/delete_node.hpp"
+#include "editor/commands/add_parameter.hpp"
 #include "editor/commands/set_comment_text.hpp"
 #include "editor/core/editor_context.hpp"
 #include "editor/diagram/comment.hpp"
 #include "editor/diagram/export.hpp"
-#include "editor/diagram/node.hpp"
+#include "editor/diagram/function.hpp"
 #include "editor/document/tree_path.hpp"
 #include "editor/scene/graph_view.hpp"
 #include "editor/scene/module_scene.hpp"
@@ -180,12 +179,10 @@ TEST(ModulePage, ALegacyEditUpdatesTheDocument) {
   auto* scene = sceneOf(h.page);
   ASSERT_NE(scene, nullptr);
   const auto loaded = load(INT_CONSTANTS);
-  const auto items = scene->items();
-  const auto it = std::ranges::find_if(
-    items, [](const QGraphicsItem* i) { return dynamic_cast<const fluir::editor::diagram::FluirNode*>(i); });
-  ASSERT_NE(it, items.end());
+  const auto functions = testutil::all<fluir::editor::diagram::Function>(*scene);
+  ASSERT_FALSE(functions.empty());
 
-  h.page.undoStack().push(new fluir::editor::DeleteNode(*dynamic_cast<fluir::editor::diagram::FluirNode*>(*it)));
+  h.page.undoStack().push(new fluir::editor::AddParameter(*functions.front()));
 
   EXPECT_EQ(h.page.document().tree(), fluir::editor::diagram::exportTree(*scene));
   EXPECT_NE(h.page.document().tree(), loaded);
@@ -195,11 +192,9 @@ TEST(ModulePage, UndoingALegacyEditRestoresTheDocument) {
   Harness h(INT_CONSTANTS);
   auto* scene = sceneOf(h.page);
   ASSERT_NE(scene, nullptr);
-  const auto items = scene->items();
-  const auto it = std::ranges::find_if(
-    items, [](const QGraphicsItem* i) { return dynamic_cast<const fluir::editor::diagram::FluirNode*>(i); });
-  ASSERT_NE(it, items.end());
-  h.page.undoStack().push(new fluir::editor::DeleteNode(*dynamic_cast<fluir::editor::diagram::FluirNode*>(*it)));
+  const auto functions = testutil::all<fluir::editor::diagram::Function>(*scene);
+  ASSERT_FALSE(functions.empty());
+  h.page.undoStack().push(new fluir::editor::AddParameter(*functions.front()));
 
   h.page.undoStack().undo();
 

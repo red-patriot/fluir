@@ -21,22 +21,17 @@ namespace fluir::editor {
     QUndoStack& undoStack();
     /** Executes the given command on the tree and pushes it to the undo stack. */
     void push(std::unique_ptr<DocCommand> command);
-    /** Legacy bridge only: swaps the tree without emitting `changed()`. */
-    void replaceTree(pt::ParseTree tree);
     /** Undoes the last command. */
     void undo();
     /** Redoes the last undone command. */
     void redo();
 
    signals:
-    /** Emitted once when a push, undo or redo moves a doc command. */
+    /** Emitted once per push, undo, or redo. */
     void changed();
-    /** Emitted once for any other undo stack index change. */
-    void legacyChanged();
 
    private:
     pt::ParseTree tree_;
-    bool docCommandRan_ = false; /**< Bridge only: tells doc commands from legacy ones. */
     QUndoStack undoStack_;
   };
 

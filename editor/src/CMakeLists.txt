@@ -97,7 +97,6 @@ set(FLUIR_EDITOR_DIAGRAM_SOURCES
     "diagram/conditional.cpp"
     "diagram/conduit.cpp"
     "diagram/constant.cpp"
-    "diagram/export.cpp"
     "diagram/function.cpp"
     "diagram/grip.cpp"
     "diagram/move_grip.cpp"

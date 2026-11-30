@@ -10,7 +10,6 @@
 #include "editor/diagram/call.hpp"
 #include "editor/diagram/comment.hpp"
 #include "editor/diagram/constant.hpp"
-#include "editor/diagram/export.hpp"
 #include "editor/diagram/shape/choice.hpp"
 #include "editor/diagram/shape/line_edit.hpp"
 #include "editor/diagram/shape/text_edit.hpp"
@@ -18,6 +17,7 @@
 #include "editor/diagram/unary.hpp"
 #include "editor/view/draw/call.hpp"
 #include "interaction.hpp"
+#include "scene_tree.hpp"
 
 namespace diagram = fluir::editor::diagram;
 namespace draw = fluir::editor::draw;

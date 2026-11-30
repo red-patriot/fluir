@@ -1,4 +1,4 @@
-#include "editor/diagram/export.hpp"
+#include "scene_tree.hpp"
 
 #include "editor/diagram/binary.hpp"
 #include "editor/diagram/call.hpp"
@@ -11,8 +11,11 @@
 #include "editor/diagram/terminal.hpp"
 #include "editor/diagram/unary.hpp"
 
-namespace fluir::editor::diagram {
+namespace testutil {
   namespace {
+
+    namespace pt = fluir::pt;
+    using namespace fluir::editor::diagram;
 
     pt::Conduit conduitOf(const Conduit& conduit) {
       pt::Conduit out{.id = conduit.id(),
@@ -76,8 +79,8 @@ namespace fluir::editor::diagram {
 
   }  // namespace
 
-  pt::ParseTree exportTree(const ModuleScene& scene) {
-    pt::ParseTree tree{.header = scene.header(), .declarations = {}};
+  fluir::pt::ParseTree sceneTree(const fluir::editor::ModuleScene& scene) {
+    fluir::pt::ParseTree tree{.header = scene.header(), .declarations = {}};
     for (const QGraphicsItem* item : scene.items()) {
       if (item->parentItem() != nullptr) {
         continue;
@@ -91,4 +94,4 @@ namespace fluir::editor::diagram {
     return tree;
   }
 
-}  // namespace fluir::editor::diagram
+}  // namespace testutil

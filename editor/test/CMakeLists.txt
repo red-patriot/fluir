@@ -30,7 +30,6 @@ set(FLUIR_EDITOR_DIAGRAM_TEST_SOURCES
     diagram/conduit_drag.test.cpp
     diagram/context_menu.test.cpp
     diagram/delete.test.cpp
-    diagram/export.test.cpp
     diagram/function.test.cpp
     diagram/move_grip.test.cpp
     diagram/port_drag.test.cpp
@@ -87,6 +86,7 @@ target_sources(
             ${FLUIR_EDITOR_VIEW_TEST_SOURCES}
             main.cpp
             qt_platform.test.cpp
+            scene_tree.cpp
 )
 
 target_include_directories(

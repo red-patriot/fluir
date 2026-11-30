@@ -2,7 +2,6 @@
 
 #include <memory>
 #include <QSignalSpy>
-#include <QUndoCommand>
 #include <utility>
 
 #include <gtest/gtest.h>
@@ -23,9 +22,6 @@ namespace {
     void execute(pt::ParseTree& tree) override { elementAt<pt::Comment>(tree, {2, 20})->text += "!"; }
     void undo(pt::ParseTree& tree) override { elementAt<pt::Comment>(tree, {2, 20})->text.pop_back(); }
   };
-
-  /** A legacy command: moves the stack without touching the tree. */
-  struct Legacy : QUndoCommand { };
 
   std::string noteText(const ModuleDocument& doc) { return elementAt<pt::Comment>(doc.tree(), {2, 20})->text; }
 }  // namespace
@@ -68,57 +64,4 @@ TEST_F(TestModuleDocument, ChangedOncePerPushUndoAndRedo) {
   EXPECT_EQ(spy.count(), 2);
   doc.redo();
   EXPECT_EQ(spy.count(), 3);
-}
-
-TEST_F(TestModuleDocument, DocCommandsDoNotEmitLegacyChanged) {
-  QSignalSpy spy(&doc, &ModuleDocument::legacyChanged);
-  doc.push(std::make_unique<Shout>());
-  doc.undo();
-  doc.redo();
-  EXPECT_EQ(spy.count(), 0);
-}
-
-TEST_F(TestModuleDocument, LegacyCommandsEmitOnlyLegacyChanged) {
-  QSignalSpy legacy(&doc, &ModuleDocument::legacyChanged);
-  QSignalSpy changed(&doc, &ModuleDocument::changed);
-  doc.undoStack().push(new Legacy);
-  EXPECT_EQ(legacy.count(), 1);
-  doc.undo();
-  EXPECT_EQ(legacy.count(), 2);
-  doc.redo();
-  EXPECT_EQ(legacy.count(), 3);
-  EXPECT_EQ(changed.count(), 0);
-}
-
-TEST_F(TestModuleDocument, EachMoveIsSignalledByItsOwnKind) {
-  doc.undoStack().push(new Legacy);
-  doc.push(std::make_unique<Shout>());
-  QSignalSpy legacy(&doc, &ModuleDocument::legacyChanged);
-  QSignalSpy changed(&doc, &ModuleDocument::changed);
-
-  doc.undo();
-  EXPECT_EQ(changed.count(), 1);
-  EXPECT_EQ(legacy.count(), 0);
-
-  doc.undo();
-  EXPECT_EQ(changed.count(), 1);
-  EXPECT_EQ(legacy.count(), 1);
-}
-
-TEST_F(TestModuleDocument, ReplaceTreeSwapsTheTree) {
-  pt::ParseTree other;
-  other.header.version.major = 9;
-  ASSERT_NE(other, basicProgram());
-
-  doc.replaceTree(other);
-
-  EXPECT_EQ(doc.tree(), other);
-}
-
-TEST_F(TestModuleDocument, ReplaceTreeDoesNotEmitChanged) {
-  QSignalSpy spy(&doc, &ModuleDocument::changed);
-
-  doc.replaceTree(pt::ParseTree{});
-
-  EXPECT_EQ(spy.count(), 0);
 }

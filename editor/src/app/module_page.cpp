@@ -13,7 +13,6 @@
 
 #include "editor/core/parse_tree_writer.hpp"
 #include "editor/diagram/build.hpp"
-#include "editor/diagram/export.hpp"
 #include "editor/diagram/sync.hpp"
 #include "ui_module_page.h"
 
@@ -59,15 +58,13 @@ namespace fluir::editor {
 
     connect(
       &doc_, &ModuleDocument::changed, this, [this] { diagram::sync(doc_.tree(), *scene_); }, Qt::QueuedConnection);
-    // Legacy bridge: keeps the doc equal to the scene after every legacy edit.
-    connect(&doc_, &ModuleDocument::legacyChanged, this, [this] { doc_.replaceTree(diagram::exportTree(*scene_)); });
 
     view_->setScene(scene_.get());
     view_->fit();
   }
 
   ModulePage::~ModulePage() {
-    doc_.disconnect(this);  // Teardown commits must not export or sync a half-destroyed scene.
+    doc_.disconnect(this);  // Teardown commits must not sync a half-destroyed scene.
   }
 
   bool ModulePage::saveAs(std::filesystem::path program) {

@@ -27,7 +27,6 @@
 #include "diagram_probe.hpp"
 #include "editor/app/module_page.hpp"
 #include "editor/core/editor_context.hpp"
-#include "editor/diagram/export.hpp"
 #include "editor/diagram/move_grip.hpp"
 #include "editor/diagram/node.hpp"
 #include "editor/diagram/terminal.hpp"
@@ -35,6 +34,7 @@
 #include "editor/scene/graph_view.hpp"
 #include "editor/scene/module_scene.hpp"
 #include "fixture_loader.hpp"
+#include "scene_tree.hpp"
 
 namespace testutil {
 
@@ -74,7 +74,7 @@ namespace testutil {
     }
     QUndoStack& stack() { return page_.undoStack(); }
     fluir::editor::ModuleDocument& doc() { return page_.document(); }
-    fluir::pt::ParseTree tree() { return fluir::editor::diagram::exportTree(scene()); }
+    fluir::pt::ParseTree tree() { return sceneTree(scene()); }
 
     /** The one item of type `T` with `id`. */
     template <typename T>

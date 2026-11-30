@@ -40,16 +40,6 @@ namespace fluir::editor::diagram {
 
     bool hasReturn(const draw::Signature& signature) { return signature.output && signature.output->ret; }
 
-    // Where the label of the given kind goes.
-    Rect rectOf(const std::vector<FieldLabel>& labels, Field::Kind kind) {
-      for (const FieldLabel& label : labels) {
-        if (label.field.kind == kind) {
-          return label.rect;
-        }
-      }
-      return {};
-    }
-
   }  // namespace
 
   Function::Function(fluir::ID id, FlowGraphLocation location, draw::Signature signature, const EditorContext& ctx) :
@@ -189,17 +179,16 @@ namespace fluir::editor::diagram {
     body_->setRect(contentRect(frame(), ctx_.layout.headerH()));
     for (Parameter* parameter : parameters_) {
       parameter->place(draw::paramOrReturnRect(signature_, parameter->id(), frame(), ctx_.layout));
-      const auto labels = draw::labels(signature_, parameter->id(), localRect(*parameter), ctx_.layout);
-      parameter->nameField().place(trimOverlaps(rectOf(labels, Field::Kind::ParamName), *parameter));
-      parameter->typeField().place(trimOverlaps(rectOf(labels, Field::Kind::ParamType), *parameter));
+      const auto [type, name] = draw::paramLabels(signature_, parameter->id(), localRect(*parameter), ctx_.layout);
+      parameter->nameField().place(trimOverlaps(name, *parameter));
+      parameter->typeField().place(trimOverlaps(type, *parameter));
     }
     if (return_ != nullptr) {
       return_->place(draw::paramOrReturnRect(signature_, return_->id(), frame(), ctx_.layout));
-      const auto labels = draw::labels(signature_, return_->id(), localRect(*return_), ctx_.layout);
-      return_->typeField().place(trimOverlaps(rectOf(labels, Field::Kind::ReturnType), *return_));
+      const Rect type = draw::returnTypeRect(signature_, return_->id(), localRect(*return_), ctx_.layout);
+      return_->typeField().place(trimOverlaps(type, *return_));
     }
-    const auto labels = draw::labels(signature_, frame(), ctx_.layout);
-    name_->place(trimOverlaps(rectOf(labels, Field::Kind::Name), *this));
+    name_->place(trimOverlaps(draw::nameRect(signature_, frame(), ctx_.layout), *this));
   }
 
   bool Function::addMenuEntries(QMenu& menu, QPointF local) {

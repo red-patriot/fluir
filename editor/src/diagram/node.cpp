@@ -118,31 +118,6 @@ namespace fluir::editor::diagram {
     return {0, 0, location().width * unit, location().height * unit};
   }
 
-  void FluirNode::addFields(const std::vector<FieldLabel>& labels,
-                            QGraphicsItem& parent,
-                            const std::function<FieldKey(Field)>& key) {
-    for (const FieldLabel& label : labels) {
-      FieldKey keyed = key ? key(label.field) : [field = label.field] { return field; };
-      FieldPart* part = nullptr;
-      if (isChoice(label.field.kind)) {
-        part = new FieldView(*this, std::move(keyed), label.look, pick, ctx_, parent);
-      } else {
-        part = new FieldText(*this, std::move(keyed), label.look, ctx_, parent);
-      }
-      part->place(trimOverlaps(label.rect, parent));
-    }
-  }
-
-  void FluirNode::placeFields(const std::vector<FieldLabel>& labels) {
-    for (const FieldLabel& label : labels) {
-      for (FieldPart* part : fieldParts()) {
-        if (part->field() == label.field) {
-          part->place(trimOverlaps(label.rect, *dynamic_cast<QGraphicsItem*>(part)->parentItem()));
-        }
-      }
-    }
-  }
-
   Rect FluirNode::trimOverlaps(const Rect& rect, const QGraphicsItem& parent) const {
     const Rect node = moveGrip(frame(), ctx_.layout.unitPx);
     const QRectF mapped = parent.mapRectFromItem(this, QRectF(node.x, node.y, node.w, node.h));

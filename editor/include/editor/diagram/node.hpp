@@ -71,14 +71,6 @@ namespace fluir::editor::diagram {
     void redisplay();
     /** This node's rect in its own coordinates. */
     Rect frame() const;
-    /** Adds a part under `parent` for each of `labels`, in `parent`'s coordinates, keyed by `key` (default: as
-     * labelled). */
-    void addFields(const std::vector<FieldLabel>& labels,
-                   QGraphicsItem& parent,
-                   const std::function<FieldKey(Field)>& key = {});
-    /** Moves each part named in `labels` onto its rect. */
-    void placeFields(const std::vector<FieldLabel>& labels);
-
     /** Returns the rect trimmed such that it is nonoverlapping with other children of the item */
     Rect trimOverlaps(const Rect& rect, const QGraphicsItem& item) const;
 

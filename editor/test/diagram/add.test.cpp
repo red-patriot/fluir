@@ -138,7 +138,7 @@ TEST(TestAdd, TopLevelCompletionsAddPrototypeAtLocation) {
   }
 }
 
-TEST(TestAdd, BranchIdsAreUniqueToBothBranches) {
+TEST(TestAdd, BranchIdsAreUniqueAcrossBranches) {
   Interaction h("interaction/ported_conditional.fl");
   const fluir::FullID then{1, 2, fluir::editor::THEN_BRANCH_ID};
   pt::ParseTree expected = h.tree();

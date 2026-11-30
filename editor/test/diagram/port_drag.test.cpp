@@ -44,7 +44,7 @@ namespace {
 
 }  // namespace
 
-TEST(PortDrag, ADragSlidesThePortLiveInWholeUnitsAndIgnoresX) {
+TEST(TestPortDrag, DragSlidesPortVerticallyInWholeUnits) {
   Harness h;
   const int start = h.y(kInput);
   const FlowGraphLocation location = h.conditional().location();
@@ -61,7 +61,7 @@ TEST(PortDrag, ADragSlidesThePortLiveInWholeUnitsAndIgnoresX) {
   h.release(h.by(from, 10, 2, QPoint(0, 1)));
 }
 
-TEST(PortDrag, OnlyThePressedPortMoves) {
+TEST(TestPortDrag, OnlyPressedPortMoves) {
   Harness h;
   const draw::Ports before = h.conditional().ports();
   const QPoint from = h.grab(kInput);
@@ -73,7 +73,7 @@ TEST(PortDrag, OnlyThePressedPortMoves) {
   EXPECT_EQ(h.conditional().ports(), expected);
 }
 
-TEST(PortDrag, ThePortStopsAtItsLimits) {
+TEST(TestPortDrag, PortStopsAtLimits) {
   Harness h;
   const auto limits = draw::portYLimits(h.conditional().location().height, h.ctx().layout);
   const QPoint from = h.grab(kInput);
@@ -86,7 +86,7 @@ TEST(PortDrag, ThePortStopsAtItsLimits) {
   h.release(h.by(from, 0, 1000));
 }
 
-TEST(PortDrag, ReleasePushesOneCommand) {
+TEST(TestPortDrag, ReleasePushesOneCommand) {
   Harness h;
   const fluir::pt::ParseTree before = h.doc().tree();
   const int start = h.y(kInput);
@@ -117,7 +117,7 @@ TEST(PortDrag, ReleasePushesOneCommand) {
   EXPECT_EQ(h.doc().tree(), expected);
 }
 
-TEST(PortDrag, GestureThatEndsWhereItStartedPushesNothing) {
+TEST(TestPortDrag, NoOpGesturePushesNothing) {
   Harness h;
   const int start = h.y(kInput);
   const QPoint from = h.grab(kInput);
@@ -131,7 +131,7 @@ TEST(PortDrag, GestureThatEndsWhereItStartedPushesNothing) {
   EXPECT_EQ(h.stack().count(), 0);
 }
 
-TEST(PortDrag, EscapeRestoresThePort) {
+TEST(TestPortDrag, EscapeRestoresPort) {
   Harness h;
   const fluir::pt::ParseTree before = h.tree();
   const QPoint from = h.grab(kInput);
@@ -146,7 +146,7 @@ TEST(PortDrag, EscapeRestoresThePort) {
   EXPECT_EQ(h.stack().count(), 0);
 }
 
-TEST(PortDrag, AnOutputPortSlidesAlongTheRightWall) {
+TEST(TestPortDrag, OutputPortSlidesAlongRightWall) {
   Harness h;
   const int start = h.y(kOutput);
   const QPoint from = h.grab(kOutput);
@@ -157,7 +157,7 @@ TEST(PortDrag, AnOutputPortSlidesAlongTheRightWall) {
   EXPECT_DOUBLE_EQ(h.port(kOutput).sceneBoundingRect().center().x(), h.conditional().sceneBoundingRect().right());
 }
 
-TEST(PortDrag, ConduitsFollowAMovedPort) {
+TEST(TestPortDrag, ConduitsFollowMovedPort) {
   Harness h;
   const QPoint input = h.grab(kInput);
   h.drag(input, h.by(input, 0, 4));

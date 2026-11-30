@@ -90,7 +90,7 @@ TEST_F(TestSignatureCommands, CanAddParamWithNoInputBlock) {
   EXPECT_EQ(tree, expected);
 }
 
-TEST_F(TestSignatureCommands, AddParameterThrowsOnAHeldParameterId) {
+TEST_F(TestSignatureCommands, AddParameterThrowsOnTakenId) {
   AddParameter uut(40, {.id = 2, .name = "z", .typeName = "U8"});
   pt::ParseTree tree = original;
 
@@ -98,7 +98,7 @@ TEST_F(TestSignatureCommands, AddParameterThrowsOnAHeldParameterId) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestSignatureCommands, AddParameterIgnoresWhatIsNotAFunction) {
+TEST_F(TestSignatureCommands, AddParameterIgnoresNonFunction) {
   for (const fluir::ID id : {fluir::ID{99}, fluir::ID{10}}) {
     AddParameter uut(id, NEW_PARAM);
 
@@ -121,7 +121,7 @@ TEST_F(TestSignatureCommands, CanAddReturnWithNoOutputBlock) {
   EXPECT_EQ(tree, expected);
 }
 
-TEST_F(TestSignatureCommands, AddReturnThrowsWhenAReturnExists) {
+TEST_F(TestSignatureCommands, AddReturnThrowsWhenReturnExists) {
   AddReturn uut(40, NEW_RETURN);
   pt::ParseTree tree = original;
 
@@ -129,7 +129,7 @@ TEST_F(TestSignatureCommands, AddReturnThrowsWhenAReturnExists) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestSignatureCommands, AddReturnIgnoresWhatIsNotAFunction) {
+TEST_F(TestSignatureCommands, AddReturnIgnoresNonFunction) {
   for (const fluir::ID id : {fluir::ID{99}, fluir::ID{10}}) {
     AddReturn uut(id, NEW_RETURN);
 
@@ -137,7 +137,7 @@ TEST_F(TestSignatureCommands, AddReturnIgnoresWhatIsNotAFunction) {
   }
 }
 
-TEST_F(TestSignatureCommands, DeleteParameterDropsTheConduitsFromIt) {
+TEST_F(TestSignatureCommands, DeleteParameterDropsItsConduits) {
   auto& params = fnOf(expected).input->parameters;
   params.erase(params.begin());
   fnOf(expected).body.conduits.erase(6);
@@ -146,7 +146,7 @@ TEST_F(TestSignatureCommands, DeleteParameterDropsTheConduitsFromIt) {
   expectRoundTrip(uut, original, expected);
 }
 
-TEST_F(TestSignatureCommands, UndoingDeleteParameterRestoresItsPosition) {
+TEST_F(TestSignatureCommands, UndoDeleteParameterRestoresPosition) {
   fnOf(expected).input->parameters.pop_back();
   fnOf(expected).body.conduits.erase(7);
   DeleteParameter uut(40, 2);
@@ -154,7 +154,7 @@ TEST_F(TestSignatureCommands, UndoingDeleteParameterRestoresItsPosition) {
   expectRoundTrip(uut, original, expected);
 }
 
-TEST_F(TestSignatureCommands, DeletingTheLastParameterLeavesAnEmptyInputBlock) {
+TEST_F(TestSignatureCommands, DeleteLastParameterLeavesEmptyInputBlock) {
   pt::ParseTree single = original;
   fnOf(single).input->parameters.pop_back();
   fnOf(single).body.conduits.erase(7);
@@ -166,7 +166,7 @@ TEST_F(TestSignatureCommands, DeletingTheLastParameterLeavesAnEmptyInputBlock) {
   expectRoundTrip(uut, single, expected);
 }
 
-TEST_F(TestSignatureCommands, DeleteParameterIgnoresWhatIsMissing) {
+TEST_F(TestSignatureCommands, DeleteParameterIgnoresMissing) {
   for (const auto& [fnId, paramId] : {std::pair<fluir::ID, fluir::ID>{99, 1}, {10, 1}, {1, 1}, {40, 99}}) {
     DeleteParameter uut(fnId, paramId);
 
@@ -174,7 +174,7 @@ TEST_F(TestSignatureCommands, DeleteParameterIgnoresWhatIsMissing) {
   }
 }
 
-TEST_F(TestSignatureCommands, DeleteReturnCutsTheOutputsToIt) {
+TEST_F(TestSignatureCommands, DeleteReturnCutsWiresToIt) {
   fnOf(expected).output->ret.reset();
   fnOf(expected).body.conduits.at(8).children = {{.target = 5, .index = 0}};
   DeleteReturn uut(40);
@@ -182,7 +182,7 @@ TEST_F(TestSignatureCommands, DeleteReturnCutsTheOutputsToIt) {
   expectRoundTrip(uut, original, expected);
 }
 
-TEST_F(TestSignatureCommands, DeleteReturnDropsAConduitLeftEmpty) {
+TEST_F(TestSignatureCommands, DeleteReturnDropsConduitLeftEmpty) {
   pt::ParseTree single = original;
   fnOf(single).body.conduits.at(8).children = {{.target = 3, .index = 0}};
   expected = single;
@@ -193,7 +193,7 @@ TEST_F(TestSignatureCommands, DeleteReturnDropsAConduitLeftEmpty) {
   expectRoundTrip(uut, single, expected);
 }
 
-TEST_F(TestSignatureCommands, DeleteReturnIgnoresWhatIsMissing) {
+TEST_F(TestSignatureCommands, DeleteReturnIgnoresMissing) {
   pt::ParseTree empty = original;
   fnOf(empty, 1).output = pt::FunctionOutputBlock{};
 

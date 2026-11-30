@@ -21,7 +21,7 @@ class TestSetLocation : public ::testing::Test {
   const FlowGraphLocation location{.x = 1, .y = 2, .z = 3, .width = 4, .height = 5};
 };
 
-TEST_F(TestSetLocation, SetsAFunctionLocation) {
+TEST_F(TestSetLocation, SetsFunctionLocation) {
   elementAt<pt::FunctionDecl>(expected, {2})->location = location;
   SetLocation uut({2}, location);
 
@@ -32,7 +32,7 @@ TEST_F(TestSetLocation, SetsAFunctionLocation) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestSetLocation, SetsANodeLocation) {
+TEST_F(TestSetLocation, SetsNodeLocation) {
   elementAt<pt::Constant>(expected, {2, 2})->location = location;
   SetLocation uut({2, 2}, location);
 
@@ -43,7 +43,7 @@ TEST_F(TestSetLocation, SetsANodeLocation) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestSetLocation, SetsATopLevelCommentLocation) {
+TEST_F(TestSetLocation, SetsTopLevelCommentLocation) {
   elementAt<pt::Comment>(expected, {10})->location = location;
   SetLocation uut({10}, location);
 
@@ -54,7 +54,7 @@ TEST_F(TestSetLocation, SetsATopLevelCommentLocation) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestSetLocation, SetsAConditionalLocation) {
+TEST_F(TestSetLocation, SetsConditionalLocation) {
   elementAt<pt::Conditional>(expected, {5, 1})->location = location;
   SetLocation uut({5, 1}, location);
 
@@ -65,7 +65,7 @@ TEST_F(TestSetLocation, SetsAConditionalLocation) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestSetLocation, SetsANodeInsideABranch) {
+TEST_F(TestSetLocation, SetsNodeInsideBranch) {
   elementAt<pt::Constant>(expected, {5, 1, THEN_BRANCH_ID, 2})->location = location;
   SetLocation uut({5, 1, THEN_BRANCH_ID, 2}, location);
 
@@ -76,7 +76,7 @@ TEST_F(TestSetLocation, SetsANodeInsideABranch) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestSetLocation, RedoSetsTheLocationAgain) {
+TEST_F(TestSetLocation, RedoSetsLocationAgain) {
   elementAt<pt::Comment>(expected, {10})->location = location;
   SetLocation uut({10}, location);
 
@@ -87,7 +87,7 @@ TEST_F(TestSetLocation, RedoSetsTheLocationAgain) {
   EXPECT_EQ(tree, expected);
 }
 
-TEST_F(TestSetLocation, IgnoresAMissingElement) {
+TEST_F(TestSetLocation, IgnoresMissingElement) {
   SetLocation uut({2, 99}, location);
 
   uut.execute(tree);

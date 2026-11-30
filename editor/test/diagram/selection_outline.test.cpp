@@ -22,7 +22,7 @@ namespace {
 
 }  // namespace
 
-TEST(SelectionOutline, ShowsOnlyWhileItsNodeIsSelected) {
+TEST(TestSelectionOutline, ShowsOnlyWhileNodeSelected) {
   Interaction h("read/simple_binary_expr.fl");
   auto& first = h.find<diagram::Constant>(2);
   auto& second = h.find<diagram::Constant>(3);
@@ -36,14 +36,14 @@ TEST(SelectionOutline, ShowsOnlyWhileItsNodeIsSelected) {
   EXPECT_FALSE(outline.isVisible());
 }
 
-TEST(SelectionOutline, SurroundsItsNode) {
+TEST(TestSelectionOutline, SurroundsNode) {
   Interaction h("read/simple_binary_expr.fl");
   auto& node = h.find<diagram::Constant>(2);
 
   EXPECT_TRUE(surrounds(*Interaction::directChildren<SelectionOutline>(node).at(0), node));
 }
 
-TEST(SelectionOutline, FollowsAResize) {
+TEST(TestSelectionOutline, FollowsResize) {
   Interaction h("read/simple_binary_expr.fl");
   auto& node = h.find<diagram::Constant>(2);
   fluir::FlowGraphLocation bigger = node.location();

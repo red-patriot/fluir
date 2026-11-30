@@ -42,13 +42,13 @@ namespace {
 
 }  // namespace
 
-TEST(ScopePath, AFunctionIdNamesItsBody) {
+TEST(TestScopePath, FunctionIdNamesItsBody) {
   const pt::ParseTree tree = nested();
 
   EXPECT_EQ(blockAt(tree, {1}), &std::get<pt::FunctionDecl>(tree.declarations.at(1)).body);
 }
 
-TEST(ScopePath, AConditionalAndBranchNameThatBranch) {
+TEST(TestScopePath, ConditionalWithBranchNamesBranch) {
   const pt::ParseTree tree = nested();
   const pt::Block& body = std::get<pt::FunctionDecl>(tree.declarations.at(1)).body;
   const pt::Conditional& outer = conditionalIn(body, 2);
@@ -59,7 +59,7 @@ TEST(ScopePath, AConditionalAndBranchNameThatBranch) {
   EXPECT_EQ(blockAt(tree, {1, 2, THEN_BRANCH_ID, 3, ELSE_BRANCH_ID}), &*inner.elseScope);
 }
 
-TEST(ScopePath, APathThatNamesNoBodyNamesNothing) {
+TEST(TestScopePath, NonBodyPathNamesNothing) {
   const pt::ParseTree tree = nested();
 
   EXPECT_EQ(blockAt(tree, {}), nullptr);
@@ -71,7 +71,7 @@ TEST(ScopePath, APathThatNamesNoBodyNamesNothing) {
   EXPECT_EQ(blockAt(tree, {1, 2, ELSE_BRANCH_ID, 3, THEN_BRANCH_ID}), nullptr);  // 3 is in the other branch
 }
 
-TEST(ScopePath, MutableTreeGivesAMutableBlock) {
+TEST(TestScopePath, MutableTreeGivesMutableBlock) {
   pt::ParseTree tree = nested();
   pt::Block* body = blockAt(tree, {1});
   ASSERT_NE(body, nullptr);

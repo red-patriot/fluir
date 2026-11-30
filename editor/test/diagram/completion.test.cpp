@@ -91,7 +91,7 @@ namespace {
 
 }  // namespace
 
-TEST(TestCompletion, AFunctionBodyOffersItsCompletions) {
+TEST(TestCompletion, FunctionBodyOffersCompletions) {
   Closer closer;
   Interaction h("interaction/fan_out.fl");
 
@@ -101,7 +101,7 @@ TEST(TestCompletion, AFunctionBodyOffersItsCompletions) {
   EXPECT_EQ(shown(), labelsOf(Intelligence{}.completionsAt(h.tree(), {1})));
 }
 
-TEST(TestCompletion, PickingInABodyAddsAtTheClickPoint) {
+TEST(TestCompletion, PickInBodyAddsAtClickPoint) {
   Closer closer;
   pt::ParseTree expected;
   {
@@ -123,7 +123,7 @@ TEST(TestCompletion, PickingInABodyAddsAtTheClickPoint) {
   EXPECT_EQ(completions(), nullptr);
 }
 
-TEST(TestCompletion, PickingInAVisibleBranchAddsToThatBranch) {
+TEST(TestCompletion, PickInVisibleBranchAddsToIt) {
   Closer closer;
   const fluir::FullID then{1, 2, fluir::editor::THEN_BRANCH_ID};
   pt::ParseTree expected;
@@ -147,7 +147,7 @@ TEST(TestCompletion, PickingInAVisibleBranchAddsToThatBranch) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestCompletion, PickingOnTheCanvasAddsAtTheTopLevel) {
+TEST(TestCompletion, PickOnCanvasAddsAtTopLevel) {
   Closer closer;
   pt::ParseTree expected;
   {

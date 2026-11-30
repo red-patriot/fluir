@@ -38,7 +38,7 @@ class TestConstant : public testing::Test {
   Interaction h{"interaction/leaf_edits.fl"};
 };
 
-TEST_F(TestConstant, CommitsAnIntLiteral) {
+TEST_F(TestConstant, CommitsIntLiteral) {
   enter(field(1), "42");
 
   EXPECT_EQ(h.stack().count(), 1);
@@ -50,7 +50,7 @@ TEST_F(TestConstant, CommitsAnIntLiteral) {
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&constant(1)});
 }
 
-TEST_F(TestConstant, TogglesABool) {
+TEST_F(TestConstant, TogglesBool) {
   h.click(h.aim(toggle()));
 
   EXPECT_EQ(h.stack().count(), 1);
@@ -62,7 +62,7 @@ TEST_F(TestConstant, TogglesABool) {
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&constant(3)});
 }
 
-TEST_F(TestConstant, CommitsInsideABranch) {
+TEST_F(TestConstant, CommitsInsideBranch) {
   enter(field(20), "9.5");
 
   EXPECT_EQ(stored({1, 8, fluir::editor::THEN_BRANCH_ID, 20}), "9.5");
@@ -70,7 +70,7 @@ TEST_F(TestConstant, CommitsInsideABranch) {
   EXPECT_EQ(constant(20).data().value, "9.5");
 }
 
-TEST_F(TestConstant, UndoRestoresTheLiteral) {
+TEST_F(TestConstant, UndoRestoresLiteral) {
   const pt::ParseTree before = h.doc().tree();
   enter(field(1), "42");
   flushQueued();
@@ -82,7 +82,7 @@ TEST_F(TestConstant, UndoRestoresTheLiteral) {
   EXPECT_EQ(field(1).toPlainText(), "-5");
 }
 
-TEST_F(TestConstant, UndoRestoresTheToggle) {
+TEST_F(TestConstant, UndoRestoresToggle) {
   const pt::ParseTree before = h.doc().tree();
   h.click(h.aim(toggle()));
   flushQueued();
@@ -94,7 +94,7 @@ TEST_F(TestConstant, UndoRestoresTheToggle) {
   EXPECT_FALSE(toggle().value());
 }
 
-TEST_F(TestConstant, RefusesALiteralThatDoesNotFitItsType) {
+TEST_F(TestConstant, RefusesLiteralNotFittingType) {
   for (const char* refused : {"4.2", "abc"}) {
     h.typeInto(field(1), refused);
     EXPECT_FALSE(field(1).isValid()) << refused;
@@ -105,7 +105,7 @@ TEST_F(TestConstant, RefusesALiteralThatDoesNotFitItsType) {
   EXPECT_EQ(h.stack().count(), 0);
 }
 
-TEST_F(TestConstant, RefusesAMalformedFloat) {
+TEST_F(TestConstant, RefusesMalformedFloat) {
   h.typeInto(field(2), "2.5.1");
   EXPECT_FALSE(field(2).isValid());
   clickAway();
@@ -143,7 +143,7 @@ TEST_F(TestConstant, ShowsPrettyTextUntilClicked) {
   EXPECT_EQ(field(2).toPlainText().toStdString(), symbol);
 }
 
-TEST_F(TestConstant, KeepsLongTextInsideItsNode) {
+TEST_F(TestConstant, KeepsLongTextInsideNode) {
   const QRectF before = field(1).mapToParent(field(1).shape()).boundingRect();
 
   h.typeInto(field(1), "1234567890123456789012345678901234567890");

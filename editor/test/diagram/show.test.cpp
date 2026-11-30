@@ -29,7 +29,7 @@ namespace {
   const fluir::FlowGraphLocation LOCATION{.x = 40, .y = 33, .z = 7, .width = 14, .height = 9};
 }  // namespace
 
-TEST(Show, ConstantShowsItsNewValueAndLocation) {
+TEST(TestShow, ConstantShowsNewValueAndLocation) {
   Interaction h("read/int_constants.fl");
   auto& constant = h.find<diagram::Constant>(3);
   pt::Constant next = constant.data();
@@ -48,7 +48,7 @@ TEST(Show, ConstantShowsItsNewValueAndLocation) {
   EXPECT_EQ(&h.find<diagram::Constant>(3), &constant);
 }
 
-TEST(Show, ABoolConstantShowsItsToggledValue) {
+TEST(TestShow, BoolConstantShowsToggledValue) {
   Interaction h("read/read_boolean.fl");
   auto& constant = h.find<diagram::Constant>(1);
   auto& toggle = *Interaction::directChildren<shape::Toggle>(constant).at(0);
@@ -61,7 +61,7 @@ TEST(Show, ABoolConstantShowsItsToggledValue) {
   EXPECT_TRUE(toggle.value());
 }
 
-TEST(Show, CommentShowsItsNewText) {
+TEST(TestShow, CommentShowsNewText) {
   Interaction h("read/top_level_comment_only.fl");
   auto& comment = h.find<diagram::Comment>(1);
   pt::Comment next = comment.data();
@@ -78,7 +78,7 @@ TEST(Show, CommentShowsItsNewText) {
   EXPECT_EQ(Interaction::directChildren<shape::TextEdit>(comment).at(0)->toPlainText().toStdString(), "goodbye");
 }
 
-TEST(Show, BinaryShowsItsNewOperator) {
+TEST(TestShow, BinaryShowsNewOperator) {
   Interaction h("read/simple_binary_expr.fl");
   auto& binary = h.find<diagram::Binary>(1);
   pt::Binary next = binary.data();
@@ -96,7 +96,7 @@ TEST(Show, BinaryShowsItsNewOperator) {
             std::string(fluir::stringify(fluir::Operator::STAR)));
 }
 
-TEST(Show, UnaryShowsItsNewOperator) {
+TEST(TestShow, UnaryShowsNewOperator) {
   Interaction h("read/simple_unary_expr.fl");
   auto& unary = h.find<diagram::Unary>(7);
   pt::Unary next = unary.data();
@@ -114,7 +114,7 @@ TEST(Show, UnaryShowsItsNewOperator) {
             std::string(fluir::stringify(fluir::Operator::BANG)));
 }
 
-TEST(Show, CallShowsItsNewTargetAndArgumentName) {
+TEST(TestShow, CallShowsNewTargetAndArgName) {
   Interaction h("read/function_call.fl");
   auto& call = h.find<diagram::Call>(3);
   pt::Call next = call.data();
@@ -133,7 +133,7 @@ TEST(Show, CallShowsItsNewTargetAndArgumentName) {
   EXPECT_EQ(Interaction::directChildren<shape::LineEdit>(call).at(1)->toPlainText().toStdString(), "left");
 }
 
-TEST(Show, ShowMovesTerminalsWithTheNode) {
+TEST(TestShow, MovesTerminalsWithNode) {
   Interaction h("read/function_call.fl");
   auto& call = h.find<diagram::Call>(3);
   pt::Call next = call.data();
@@ -147,7 +147,7 @@ TEST(Show, ShowMovesTerminalsWithTheNode) {
   EXPECT_EQ(output.pos(), QPointF(anchors.outputs.at(0).x, anchors.outputs.at(0).y));
 }
 
-TEST(Show, TheSceneExportsTheNewData) {
+TEST(TestShow, SceneTreeHoldsNewData) {
   Interaction h("read/simple_binary_expr.fl");
   auto& binary = h.find<diagram::Binary>(1);
   pt::Binary next = binary.data();

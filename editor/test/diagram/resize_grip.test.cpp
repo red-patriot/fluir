@@ -80,14 +80,14 @@ namespace {
 
 }  // namespace
 
-class ResizeGripOnEachFixture : public testing::TestWithParam<fs::path> { };
+class TestResizeGripOnEachFixture : public testing::TestWithParam<fs::path> { };
 
 INSTANTIATE_TEST_SUITE_P(Fixtures,
-                         ResizeGripOnEachFixture,
+                         TestResizeGripOnEachFixture,
                          testing::ValuesIn(testutil::readWriteFixtures(true)),
                          testutil::fixtureName);
 
-TEST_P(ResizeGripOnEachFixture, ANodeHasAGripExactlyWhenItsKindResizes) {
+TEST_P(TestResizeGripOnEachFixture, ShowsOnlyOnResizableKinds) {
   Interaction h(GetParam().string());
 
   for (const diagram::FluirNode* node : testutil::all<diagram::FluirNode>(h.scene())) {
@@ -103,7 +103,7 @@ TEST_P(ResizeGripOnEachFixture, ANodeHasAGripExactlyWhenItsKindResizes) {
   }
 }
 
-TEST(ResizeGrip, AnXGripGrowsWidthOnlyLive) {
+TEST(TestResizeGrip, XGripGrowsOnlyWidthLive) {
   Interaction h("read/simple_binary_expr.fl");
   auto& constant = h.find<diagram::Constant>(2);
   const FlowGraphLocation start = constant.location();
@@ -117,7 +117,7 @@ TEST(ResizeGrip, AnXGripGrowsWidthOnlyLive) {
   h.release(h.by(from, 3, 4));
 }
 
-TEST(ResizeGrip, AnXYGripResizesBothAxes) {
+TEST(TestResizeGrip, XYGripResizesBothAxes) {
   Interaction h("read/top_level_comment_only.fl");
   auto& comment = h.find<diagram::Comment>(1);
   const FlowGraphLocation start = comment.location();
@@ -128,7 +128,7 @@ TEST(ResizeGrip, AnXYGripResizesBothAxes) {
   EXPECT_EQ(comment.location(), sizedBy(start, 3, 2));
 }
 
-TEST(ResizeGrip, ANodeClampsToItsKindsLimits) {
+TEST(TestResizeGrip, NodeClampsToKindLimits) {
   Interaction h("read/simple_binary_expr.fl");
   auto& constant = h.find<diagram::Constant>(2);
   const auto limits = draw::sizeLimits(constant.data());
@@ -142,7 +142,7 @@ TEST(ResizeGrip, ANodeClampsToItsKindsLimits) {
   h.release(h.by(from, limits.upper.x + 100, 0));
 }
 
-TEST(ResizeGrip, ACommentClampsInBothAxes) {
+TEST(TestResizeGrip, CommentClampsInBothAxes) {
   Interaction h("read/top_level_comment_only.fl");
   auto& comment = h.find<diagram::Comment>(1);
   const auto limits = draw::sizeLimits(comment.data());
@@ -154,7 +154,7 @@ TEST(ResizeGrip, ACommentClampsInBothAxes) {
   EXPECT_EQ(comment.location().height, limits.lower.y);
 }
 
-TEST(ResizeGrip, AConditionalCannotShrinkPastItsLowestPort) {
+TEST(TestResizeGrip, ConditionalCannotShrinkPastLowestPort) {
   Interaction h("write/conditional_with_port.fl");
   auto& conditional = h.find<diagram::Conditional>(2);
   const auto limits = draw::sizeLimits(conditional.ports());
@@ -167,7 +167,7 @@ TEST(ResizeGrip, AConditionalCannotShrinkPastItsLowestPort) {
 }
 
 // Limits come from the kind alone: a shrunk container may clip its children, which stay where they are.
-TEST(ResizeGrip, AFunctionShrinksPastItsBodyWithoutMovingIt) {
+TEST(TestResizeGrip, FunctionShrinksPastBodyWithoutMovingIt) {
   Interaction h("read/simple_binary_expr.fl");
   auto& function = h.find<diagram::Function>(1);
   auto& binary = h.find<diagram::Binary>(1);
@@ -184,7 +184,7 @@ TEST(ResizeGrip, AFunctionShrinksPastItsBodyWithoutMovingIt) {
   EXPECT_EQ(binary.parentItem(), scope);
 }
 
-TEST(ResizeGrip, ReleasePushesOneUndoableCommandForTheWholeGesture) {
+TEST(TestResizeGrip, ReleasePushesOneUndoableCommand) {
   Interaction h("read/top_level_comment_only.fl");
   auto& comment = h.find<diagram::Comment>(1);
   const fluir::pt::ParseTree before = h.doc().tree();
@@ -210,7 +210,7 @@ TEST(ResizeGrip, ReleasePushesOneUndoableCommandForTheWholeGesture) {
   EXPECT_EQ(comment.location(), sizedBy(start, 3, 2));
 }
 
-TEST(ResizeGrip, ReleaseCommitsTheResizeToTheDocument) {
+TEST(TestResizeGrip, ReleaseCommitsResizeToDoc) {
   Interaction h("read/top_level_comment_only.fl");
   auto& comment = h.find<diagram::Comment>(1);
   const FlowGraphLocation start = comment.location();
@@ -227,7 +227,7 @@ TEST(ResizeGrip, ReleaseCommitsTheResizeToTheDocument) {
   EXPECT_EQ(comment.location(), sizedBy(start, 3, 2));
 }
 
-TEST(ResizeGrip, UndoResizesAFunctionBack) {
+TEST(TestResizeGrip, UndoResizesFunctionBack) {
   Interaction h("read/simple_binary_expr.fl");
   auto& function = h.find<diagram::Function>(1);
   const FlowGraphLocation start = function.location();
@@ -245,7 +245,7 @@ TEST(ResizeGrip, UndoResizesAFunctionBack) {
   EXPECT_EQ(element->location, start);
 }
 
-TEST(ResizeGrip, AGestureThatEndsWhereItStartedPushesNothing) {
+TEST(TestResizeGrip, NoOpGesturePushesNothing) {
   Interaction h("read/top_level_comment_only.fl");
   const QPoint from = grabResize(h, h.find<diagram::Comment>(1));
 
@@ -257,7 +257,7 @@ TEST(ResizeGrip, AGestureThatEndsWhereItStartedPushesNothing) {
   EXPECT_EQ(h.stack().count(), 0);
 }
 
-TEST(ResizeGrip, EscapeCancelsALiveDrag) {
+TEST(TestResizeGrip, EscapeCancelsLiveDrag) {
   Interaction h("read/top_level_comment_only.fl");
   const fluir::pt::ParseTree before = h.tree();
   const QPoint from = grabResize(h, h.find<diagram::Comment>(1));
@@ -272,7 +272,7 @@ TEST(ResizeGrip, EscapeCancelsALiveDrag) {
   EXPECT_EQ(h.stack().count(), 0);
 }
 
-TEST(ResizeGrip, AReturnKeepsToTheFunctionsTopRight) {
+TEST(TestResizeGrip, ReturnStaysAtFunctionTopRight) {
   Interaction h("read/function_with_output_only.fl");
   auto& function = h.find<diagram::Function>(1);
   const auto& ret = h.find<diagram::Return>(4);
@@ -284,7 +284,7 @@ TEST(ResizeGrip, AReturnKeepsToTheFunctionsTopRight) {
   EXPECT_EQ(ret.sceneBoundingRect().topRight() - function.sceneBoundingRect().topRight(), offset);
 }
 
-TEST(ResizeGrip, OutputPortsAndTheirConduitsFollowTheRightWall) {
+TEST(TestResizeGrip, OutputPortsFollowRightWall) {
   Interaction h("write/conditional_with_port.fl");
   auto& conditional = h.find<diagram::Conditional>(2);
   const QPoint from = grabResize(h, conditional);

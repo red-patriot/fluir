@@ -38,7 +38,7 @@ namespace {
 
 }  // namespace
 
-TEST(TestDelete, ANodeTakesTheConduitsLeftWithNoSinks) {
+TEST(TestDelete, NodeTakesConduitsLeftWithoutSinks) {
   Interaction h("read/simple_binary_expr.fl");
   fluir::pt::ParseTree expected = h.tree();
   bodyOf(expected, 1).nodes.erase(1);
@@ -50,7 +50,7 @@ TEST(TestDelete, ANodeTakesTheConduitsLeftWithNoSinks) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestDelete, ASourceTakesItsConduits) {
+TEST(TestDelete, SourceTakesItsConduits) {
   Interaction h("interaction/fan_out.fl");
   fluir::pt::ParseTree expected = h.tree();
   bodyOf(expected, 1).nodes.erase(1);
@@ -62,7 +62,7 @@ TEST(TestDelete, ASourceTakesItsConduits) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestDelete, ASinkLeavesItsConduitsOtherSinks) {
+TEST(TestDelete, SinkLeavesConduitsOtherSinks) {
   Interaction h("interaction/fan_out.fl");
   fluir::pt::ParseTree expected = h.tree();
   bodyOf(expected, 1).nodes.erase(3);
@@ -75,7 +75,7 @@ TEST(TestDelete, ASinkLeavesItsConduitsOtherSinks) {
   EXPECT_TRUE(routed(h.find<diagram::Conduit>(4)));
 }
 
-TEST(TestDelete, ASinkTakesAConduitLeftWithNoSinks) {
+TEST(TestDelete, SinkTakesConduitLeftWithoutSinks) {
   Interaction h("interaction/fan_out.fl");
   fluir::pt::ParseTree expected = h.tree();
   bodyOf(expected, 1).nodes.erase(2);
@@ -88,7 +88,7 @@ TEST(TestDelete, ASinkTakesAConduitLeftWithNoSinks) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestDelete, ASelectedConduitGoesAlone) {
+TEST(TestDelete, SelectedConduitGoesAlone) {
   Interaction h("interaction/fan_out.fl");
   fluir::pt::ParseTree expected = h.tree();
   bodyOf(expected, 1).conduits.erase(6);
@@ -100,7 +100,7 @@ TEST(TestDelete, ASelectedConduitGoesAlone) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestDelete, AConditionalTakesItsBranches) {
+TEST(TestDelete, ConditionalTakesItsBranches) {
   Interaction h("write/conditional_with_port.fl");
   fluir::pt::ParseTree expected = h.tree();
   bodyOf(expected, 1).nodes.erase(2);
@@ -114,7 +114,7 @@ TEST(TestDelete, AConditionalTakesItsBranches) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestDelete, AFunctionTakesItsDeclaration) {
+TEST(TestDelete, FunctionTakesItsDeclaration) {
   Interaction h("read/multiple_empty_functions.fl");
   fluir::pt::ParseTree expected = h.tree();
   expected.declarations.erase(7);
@@ -125,7 +125,7 @@ TEST(TestDelete, AFunctionTakesItsDeclaration) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestDelete, ATopLevelCommentGoes) {
+TEST(TestDelete, RemovesTopLevelComment) {
   Interaction h("read/top_level_comment_only.fl");
 
   selectAndDelete(h, h.find<diagram::Comment>(1));
@@ -134,7 +134,7 @@ TEST(TestDelete, ATopLevelCommentGoes) {
   EXPECT_TRUE(h.tree().declarations.empty());
 }
 
-TEST(TestDelete, NothingSelectedDeletesNothing) {
+TEST(TestDelete, WithoutSelectionDoesNothing) {
   Interaction h("interaction/fan_out.fl");
   const fluir::pt::ParseTree before = h.tree();
 
@@ -145,7 +145,7 @@ TEST(TestDelete, NothingSelectedDeletesNothing) {
   EXPECT_EQ(h.stack().count(), 0);
 }
 
-TEST(TestDelete, OneDeleteIsOneUndoableCommand) {
+TEST(TestDelete, PushesOneUndoableCommand) {
   Interaction h("interaction/fan_out.fl");
   const fluir::pt::ParseTree before = h.tree();
   selectAndDelete(h, h.find<diagram::Binary>(2));
@@ -165,7 +165,7 @@ TEST(TestDelete, OneDeleteIsOneUndoableCommand) {
 }
 
 // Earlier commands name what was deleted, so they must still undo after the delete is undone.
-TEST(TestDelete, UndoingADeleteLetsAnEarlierEditUndo) {
+TEST(TestDelete, UndoLetsEarlierEditUndo) {
   Interaction h("interaction/fan_out.fl");
   const fluir::pt::ParseTree before = h.tree();
   auto& binary = h.find<diagram::Binary>(2);
@@ -185,7 +185,7 @@ TEST(TestDelete, UndoingADeleteLetsAnEarlierEditUndo) {
   EXPECT_EQ(h.tree(), before);
 }
 
-TEST(TestDelete, DeleteKeyDeletes) {
+TEST(TestDelete, RunsOnDeleteKey) {
   Interaction h("interaction/fan_out.fl");
   const fluir::pt::ParseTree before = h.tree();
   fluir::pt::ParseTree expected = before;
@@ -200,7 +200,7 @@ TEST(TestDelete, DeleteKeyDeletes) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestDelete, DeletesAConduitInsideABranch) {
+TEST(TestDelete, RemovesConduitInsideBranch) {
   Interaction h("interaction/ported_conditional.fl");
   const fluir::FullID then{1, 2, fluir::editor::THEN_BRANCH_ID};
   fluir::pt::ParseTree expected = h.tree();
@@ -216,7 +216,7 @@ TEST(TestDelete, DeletesAConduitInsideABranch) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestDelete, DeleteConditionalThenUndoRestoresAllContents) {
+TEST(TestDelete, UndoRestoresConditionalContents) {
   Interaction h("interaction/ported_conditional.fl");
   const fluir::pt::ParseTree before = h.tree();
   selectAndDelete(h, h.find<diagram::Conditional>(2));

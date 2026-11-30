@@ -297,7 +297,7 @@ TEST(TestFunction, CanDeleteReturnAndUndo) {
 
 class TestFunctionOnEachFixture : public testing::TestWithParam<std::filesystem::path> { };
 
-TEST_P(TestFunctionOnEachFixture, Test) {
+TEST_P(TestFunctionOnEachFixture, ShowsItsData) {
   Interaction h(GetParam().string());
 
   for (const auto* function : testutil::all<diagram::Function>(h.scene())) {
@@ -320,7 +320,7 @@ TEST_P(TestFunctionOnEachFixture, Test) {
   }
 }
 
-INSTANTIATE_TEST_SUITE_P(Test,
+INSTANTIATE_TEST_SUITE_P(Fixtures,
                          TestFunctionOnEachFixture,
                          testing::ValuesIn(testutil::readWriteFixtures(true)),
                          testutil::fixtureName);

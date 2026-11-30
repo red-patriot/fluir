@@ -67,7 +67,7 @@ TEST_F(TestTreePath, CanFindNodeInConditionalBranches) {
   EXPECT_EQ(else_->id, 3);
 }
 
-TEST_F(TestTreePath, GenericLookupPointsIntoTheTree) {
+TEST_F(TestTreePath, GenericLookupPointsIntoTree) {
   pt::ParseTree tree = basicProgram();
 
   const auto element = elementAt(tree, {2, 2});
@@ -79,7 +79,7 @@ TEST_F(TestTreePath, GenericLookupPointsIntoTheTree) {
   EXPECT_EQ(*constant, &std::get<pt::Constant>(fn(view, 2).body.nodes.at(2)));
 }
 
-TEST_F(TestTreePath, EditsThroughTheLookupChangeTheTree) {
+TEST_F(TestTreePath, EditsThroughLookupChangeTree) {
   pt::ParseTree tree = basicProgram();
 
   pt::Constant* constant = elementAt<pt::Constant>(tree, {2, 2});
@@ -99,4 +99,4 @@ TEST_F(TestTreePath, ReturnsNullForNotFound) {
 
 TEST_F(TestTreePath, ReturnsNullForEmpty) { EXPECT_FALSE(elementAt(tree, {}).has_value()); }
 
-TEST_F(TestTreePath, ABranchIsNotAnElement) { EXPECT_FALSE(elementAt(tree, {5, 1, THEN_BRANCH_ID}).has_value()); }
+TEST_F(TestTreePath, BranchIsNotElement) { EXPECT_FALSE(elementAt(tree, {5, 1, THEN_BRANCH_ID}).has_value()); }

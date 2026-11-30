@@ -42,7 +42,7 @@ class TestScalarCommands : public ::testing::Test {
   pt::ParseTree tree = original;
 };
 
-TEST_F(TestScalarCommands, SetsAConstantValue) {
+TEST_F(TestScalarCommands, SetsConstantValue) {
   elementAt<pt::Constant>(expected, {2, 2})->value = "4.0";
   SetConstantValue uut({2, 2}, "4.0");
 
@@ -53,7 +53,7 @@ TEST_F(TestScalarCommands, SetsAConstantValue) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetsACommentText) {
+TEST_F(TestScalarCommands, SetsCommentText) {
   elementAt<pt::Comment>(expected, {2, 20})->text = "changed";
   SetCommentText uut({2, 20}, "changed");
 
@@ -64,7 +64,7 @@ TEST_F(TestScalarCommands, SetsACommentText) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetsATopLevelCommentText) {
+TEST_F(TestScalarCommands, SetsTopLevelCommentText) {
   elementAt<pt::Comment>(expected, {10})->text = "changed";
   SetCommentText uut({10}, "changed");
 
@@ -75,7 +75,7 @@ TEST_F(TestScalarCommands, SetsATopLevelCommentText) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetsABinaryOperator) {
+TEST_F(TestScalarCommands, SetsBinaryOperator) {
   elementAt<pt::Binary>(expected, {2, 1})->op = Operator::STAR;
   SetOperator uut({2, 1}, Operator::STAR);
 
@@ -86,7 +86,7 @@ TEST_F(TestScalarCommands, SetsABinaryOperator) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetsAUnaryOperator) {
+TEST_F(TestScalarCommands, SetsUnaryOperator) {
   elementAt<pt::Unary>(expected, {3, 2})->op = Operator::BANG;
   SetOperator uut({3, 2}, Operator::BANG);
 
@@ -97,7 +97,7 @@ TEST_F(TestScalarCommands, SetsAUnaryOperator) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetsACallTarget) {
+TEST_F(TestScalarCommands, SetsCallTarget) {
   elementAt<pt::Call>(expected, {2, 30})->target = "sub";
   SetCallTarget uut({2, 30}, "sub");
 
@@ -108,7 +108,7 @@ TEST_F(TestScalarCommands, SetsACallTarget) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetsACallArgumentName) {
+TEST_F(TestScalarCommands, SetsCallArgName) {
   elementAt<pt::Call>(expected, {2, 30})->arguments[1].name = "other";
   SetCallArgName uut({2, 30}, 1, "other");
 
@@ -119,7 +119,7 @@ TEST_F(TestScalarCommands, SetsACallArgumentName) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetsANodeInsideABranch) {
+TEST_F(TestScalarCommands, SetsNodeInsideBranch) {
   elementAt<pt::Constant>(expected, {5, 1, THEN_BRANCH_ID, 2})->value = "8.0";
   SetConstantValue uut({5, 1, THEN_BRANCH_ID, 2}, "8.0");
 
@@ -130,7 +130,7 @@ TEST_F(TestScalarCommands, SetsANodeInsideABranch) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, RedoSetsTheValueAgain) {
+TEST_F(TestScalarCommands, RedoSetsValueAgain) {
   elementAt<pt::Comment>(expected, {10})->text = "changed";
   SetCommentText uut({10}, "changed");
 
@@ -141,7 +141,7 @@ TEST_F(TestScalarCommands, RedoSetsTheValueAgain) {
   EXPECT_EQ(tree, expected);
 }
 
-TEST_F(TestScalarCommands, SetConstantValueIgnoresAMissingNode) {
+TEST_F(TestScalarCommands, SetConstantValueIgnoresMissingNode) {
   SetConstantValue uut({2, 99}, "4.0");
 
   uut.execute(tree);
@@ -149,7 +149,7 @@ TEST_F(TestScalarCommands, SetConstantValueIgnoresAMissingNode) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetConstantValueIgnoresANonConstant) {
+TEST_F(TestScalarCommands, SetConstantValueIgnoresNonConstant) {
   SetConstantValue uut({2, 20}, "4.0");
 
   uut.execute(tree);
@@ -157,7 +157,7 @@ TEST_F(TestScalarCommands, SetConstantValueIgnoresANonConstant) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetCommentTextIgnoresAMissingNode) {
+TEST_F(TestScalarCommands, SetCommentTextIgnoresMissingNode) {
   SetCommentText uut({99}, "changed");
 
   uut.execute(tree);
@@ -165,7 +165,7 @@ TEST_F(TestScalarCommands, SetCommentTextIgnoresAMissingNode) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetCommentTextIgnoresANonComment) {
+TEST_F(TestScalarCommands, SetCommentTextIgnoresNonComment) {
   SetCommentText uut({2, 2}, "changed");
 
   uut.execute(tree);
@@ -173,7 +173,7 @@ TEST_F(TestScalarCommands, SetCommentTextIgnoresANonComment) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetOperatorIgnoresAMissingNode) {
+TEST_F(TestScalarCommands, SetOperatorIgnoresMissingNode) {
   SetOperator uut({2, 99}, Operator::STAR);
 
   uut.execute(tree);
@@ -181,7 +181,7 @@ TEST_F(TestScalarCommands, SetOperatorIgnoresAMissingNode) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetOperatorIgnoresANonOperator) {
+TEST_F(TestScalarCommands, SetOperatorIgnoresNonOperator) {
   SetOperator uut({2, 2}, Operator::STAR);
 
   uut.execute(tree);
@@ -189,7 +189,7 @@ TEST_F(TestScalarCommands, SetOperatorIgnoresANonOperator) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetCallTargetIgnoresAMissingNode) {
+TEST_F(TestScalarCommands, SetCallTargetIgnoresMissingNode) {
   SetCallTarget uut({2, 99}, "sub");
 
   uut.execute(tree);
@@ -197,7 +197,7 @@ TEST_F(TestScalarCommands, SetCallTargetIgnoresAMissingNode) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetCallTargetIgnoresANonCall) {
+TEST_F(TestScalarCommands, SetCallTargetIgnoresNonCall) {
   SetCallTarget uut({2, 2}, "sub");
 
   uut.execute(tree);
@@ -205,7 +205,7 @@ TEST_F(TestScalarCommands, SetCallTargetIgnoresANonCall) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetCallArgNameIgnoresAMissingNode) {
+TEST_F(TestScalarCommands, SetCallArgNameIgnoresMissingNode) {
   SetCallArgName uut({2, 99}, 0, "other");
 
   uut.execute(tree);
@@ -213,7 +213,7 @@ TEST_F(TestScalarCommands, SetCallArgNameIgnoresAMissingNode) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetCallArgNameIgnoresANonCall) {
+TEST_F(TestScalarCommands, SetCallArgNameIgnoresNonCall) {
   SetCallArgName uut({2, 2}, 0, "other");
 
   uut.execute(tree);
@@ -221,7 +221,7 @@ TEST_F(TestScalarCommands, SetCallArgNameIgnoresANonCall) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetCallArgNameIgnoresAnIndexPastTheEnd) {
+TEST_F(TestScalarCommands, SetCallArgNameIgnoresIndexPastEnd) {
   SetCallArgName uut({2, 30}, 2, "other");
 
   uut.execute(tree);
@@ -229,7 +229,7 @@ TEST_F(TestScalarCommands, SetCallArgNameIgnoresAnIndexPastTheEnd) {
   EXPECT_EQ(tree, original);
 }
 
-TEST_F(TestScalarCommands, SetCallArgNameIgnoresANegativeIndex) {
+TEST_F(TestScalarCommands, SetCallArgNameIgnoresNegativeIndex) {
   SetCallArgName uut({2, 30}, -1, "other");
 
   uut.execute(tree);

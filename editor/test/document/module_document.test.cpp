@@ -49,7 +49,7 @@ TEST_F(TestModuleDocument, RedoRedoesTheCommand) {
   EXPECT_EQ(noteText(doc), "note!");
 }
 
-TEST_F(TestModuleDocument, ChangedOncePerPushUndoAndRedo) {
+TEST_F(TestModuleDocument, EmitsChangedOncePerStackStep) {
   QSignalSpy spy(&doc, &ModuleDocument::changed);
   doc.push(std::make_unique<Shout>());
   EXPECT_EQ(spy.count(), 1);

@@ -58,7 +58,7 @@ namespace {
 
 }  // namespace
 
-TEST(TestConduitDrag, DraggingAnOutputToAnInputAddsOneUndoableConduit) {
+TEST(TestConduitDrag, OutputToInputAddsUndoableConduit) {
   Interaction h("interaction/unwired.fl");
   const pt::ParseTree before = h.tree();
   pt::ParseTree expected = before;
@@ -78,7 +78,7 @@ TEST(TestConduitDrag, DraggingAnOutputToAnInputAddsOneUndoableConduit) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestConduitDrag, DraggingAnInputToAnOutputConnectsTheSameWay) {
+TEST(TestConduitDrag, InputToOutputAddsSameConduit) {
   Interaction h("interaction/unwired.fl");
   pt::ParseTree expected = h.tree();
   bodyOf(expected, 1).conduits.emplace(4, conduit(4, 2, 3, 0));
@@ -89,7 +89,7 @@ TEST(TestConduitDrag, DraggingAnInputToAnOutputConnectsTheSameWay) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestConduitDrag, ATerminalPressNeitherMovesNorResizesItsNode) {
+TEST(TestConduitDrag, TerminalPressLeavesNodeAlone) {
   Interaction h("interaction/unwired.fl");
   auto& binary = h.find<diagram::Binary>(3);
   const fluir::FlowGraphLocation location = binary.location();
@@ -99,7 +99,7 @@ TEST(TestConduitDrag, ATerminalPressNeitherMovesNorResizesItsNode) {
   EXPECT_EQ(binary.location(), location);
 }
 
-TEST(TestConduitDrag, WiringAFedInputMovesItOffItsOldConduitWhichGoesWhenEmpty) {
+TEST(TestConduitDrag, FedInputMovesOffOldConduitAndDropsItWhenEmpty) {
   Interaction h("interaction/fan_out.fl");
   const pt::ParseTree before = h.tree();
   pt::ParseTree expected = before;
@@ -117,7 +117,7 @@ TEST(TestConduitDrag, WiringAFedInputMovesItOffItsOldConduitWhichGoesWhenEmpty) 
   EXPECT_TRUE(routed(h.find<diagram::Conduit>(6)));
 }
 
-TEST(TestConduitDrag, WiringAFedInputKeepsItsOldConduitsOtherSinks) {
+TEST(TestConduitDrag, FedInputKeepsOldConduitsOtherSinks) {
   Interaction h("interaction/fan_out.fl");
   const pt::ParseTree before = h.tree();
   pt::ParseTree expected = before;
@@ -135,7 +135,7 @@ TEST(TestConduitDrag, WiringAFedInputKeepsItsOldConduitsOtherSinks) {
   EXPECT_TRUE(routed(h.find<diagram::Conduit>(4)));
 }
 
-TEST(TestConduitDrag, RewiringAnExistingConnectionAddsNothing) {
+TEST(TestConduitDrag, ExistingConnectionAddsNothing) {
   Interaction h("interaction/fan_out.fl");
   const pt::ParseTree before = h.tree();
 
@@ -145,7 +145,7 @@ TEST(TestConduitDrag, RewiringAnExistingConnectionAddsNothing) {
   EXPECT_EQ(h.stack().count(), 0);
 }
 
-TEST(TestConduitDrag, AReleaseOffATerminalAddsNothing) {
+TEST(TestConduitDrag, ReleaseOffTerminalAddsNothing) {
   Interaction h("interaction/unwired.fl");
   const pt::ParseTree before = h.tree();
   const auto [from, to] = h.aimAt(centerOf(&out(h.find<diagram::Constant>(1))),
@@ -158,7 +158,7 @@ TEST(TestConduitDrag, AReleaseOffATerminalAddsNothing) {
   EXPECT_TRUE(previews(h).empty());
 }
 
-TEST(TestConduitDrag, AReleaseOnTheSameKindOfTerminalAddsNothing) {
+TEST(TestConduitDrag, ReleaseOnSameKindAddsNothing) {
   Interaction h("interaction/unwired.fl");
   const pt::ParseTree before = h.tree();
 
@@ -167,7 +167,7 @@ TEST(TestConduitDrag, AReleaseOnTheSameKindOfTerminalAddsNothing) {
   EXPECT_EQ(h.tree(), before);
 }
 
-TEST(TestConduitDrag, ANodeCannotFeedItself) {
+TEST(TestConduitDrag, NodeCannotFeedItself) {
   Interaction h("interaction/unwired.fl");
   const pt::ParseTree before = h.tree();
   auto& binary = h.find<diagram::Binary>(3);
@@ -177,7 +177,7 @@ TEST(TestConduitDrag, ANodeCannotFeedItself) {
   EXPECT_EQ(h.tree(), before);
 }
 
-TEST(TestConduitDrag, EscapeCancelsTheDrag) {
+TEST(TestConduitDrag, EscapeCancelsDrag) {
   Interaction h("interaction/unwired.fl");
   const pt::ParseTree before = h.tree();
   const auto [from, to] =
@@ -193,7 +193,7 @@ TEST(TestConduitDrag, EscapeCancelsTheDrag) {
   EXPECT_EQ(h.stack().count(), 0);
 }
 
-TEST(TestConduitDrag, DrawsALineFromTheTerminalToTheCursorOnlyWhileDragging) {
+TEST(TestConduitDrag, DrawsLineToCursorOnlyWhileDragging) {
   Interaction h("interaction/unwired.fl");
   const diagram::Terminal& source = out(h.find<diagram::Constant>(1));
   const auto [from, to] = h.aimAt(centerOf(&source), centerOf(&source) + QPointF(40, 30));
@@ -211,7 +211,7 @@ TEST(TestConduitDrag, DrawsALineFromTheTerminalToTheCursorOnlyWhileDragging) {
   EXPECT_TRUE(previews(h).empty());
 }
 
-TEST(TestConduitDrag, WiresIntoAFunctionsReturn) {
+TEST(TestConduitDrag, WiresIntoFunctionReturn) {
   Interaction h("interaction/wired_function.fl");
   pt::ParseTree expected = h.tree();
   bodyOf(expected, 1).conduits.erase(7);
@@ -223,7 +223,7 @@ TEST(TestConduitDrag, WiresIntoAFunctionsReturn) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestConduitDrag, WiresABodyNodeIntoTheConditionsOuterSide) {
+TEST(TestConduitDrag, WiresBodyNodeIntoConditionOuterSide) {
   Interaction h("interaction/ported_conditional.fl");
   pt::ParseTree expected = h.tree();
   bodyOf(expected, 1).conduits.erase(5);
@@ -236,7 +236,7 @@ TEST(TestConduitDrag, WiresABodyNodeIntoTheConditionsOuterSide) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestConduitDrag, WiresABodyNodeIntoAnInputPortsOuterSide) {
+TEST(TestConduitDrag, WiresBodyNodeIntoInputPortOuterSide) {
   Interaction h("interaction/ported_conditional.fl");
   pt::ParseTree expected = h.tree();
   bodyOf(expected, 1).conduits.emplace(8, conduit(8, 1, 2, 1));
@@ -248,7 +248,7 @@ TEST(TestConduitDrag, WiresABodyNodeIntoAnInputPortsOuterSide) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestConduitDrag, WiresAPortsInnerSideIntoABranchNodeWithAnIdFreshAcrossBothBranches) {
+TEST(TestConduitDrag, WiresPortInnerSideIntoBranchWithFreshId) {
   Interaction h("interaction/ported_conditional.fl");
   pt::ParseTree expected = h.tree();
   pt::Block& then = *conditionalOf(expected, 1, 2).thenScope;
@@ -262,7 +262,7 @@ TEST(TestConduitDrag, WiresAPortsInnerSideIntoABranchNodeWithAnIdFreshAcrossBoth
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestConduitDrag, RefusesToWireAcrossAWall) {
+TEST(TestConduitDrag, RefusesWireAcrossWall) {
   Interaction h("interaction/ported_conditional.fl");
   const pt::ParseTree before = h.tree();
   auto& conditional = h.find<diagram::Conditional>(2);
@@ -272,7 +272,7 @@ TEST(TestConduitDrag, RefusesToWireAcrossAWall) {
   EXPECT_EQ(h.tree(), before);
 }
 
-TEST(TestConduitDrag, IgnoresTerminalsInTheHiddenBranch) {
+TEST(TestConduitDrag, IgnoresHiddenBranchTerminals) {
   Interaction h("read/conditional_with_body.fl");
   const pt::ParseTree before = h.tree();
   auto& conditional = h.find<diagram::Conditional>(2);
@@ -296,7 +296,7 @@ TEST(TestConduitDrag, IgnoresTerminalsInTheHiddenBranch) {
   EXPECT_EQ(h.tree(), before);
 }
 
-TEST(TestConduitDrag, AppliesOnFlush) {
+TEST(TestConduitDrag, CommitsToDocBeforeFlush) {
   Interaction h("interaction/unwired.fl");
   const pt::ParseTree before = h.tree();
   pt::ParseTree expected = before;

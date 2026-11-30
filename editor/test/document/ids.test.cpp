@@ -29,7 +29,7 @@ class TestNextId : public ::testing::Test {
 
 TEST_F(TestNextId, TopLevelExceedsEveryDeclaration) { EXPECT_EQ(nextId(tree, {}), 11); }
 
-TEST_F(TestNextId, EmptyBodyGetsAValidId) { EXPECT_NE(nextId(tree, {1}), INVALID_ID); }
+TEST_F(TestNextId, EmptyBodyGetsValidId) { EXPECT_NE(nextId(tree, {1}), INVALID_ID); }
 
 TEST_F(TestNextId, BodyExceedsNodes) { EXPECT_EQ(nextId(tree, {2}), 21); }
 

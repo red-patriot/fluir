@@ -18,7 +18,7 @@ namespace {
   }
 }  // namespace
 
-TEST(Grips, MoveGripSitsInsideTheTopRightCorner) {
+TEST(TestGrips, MoveGripSitsInTopRightCorner) {
   const Rect frame{10, 20, 100, 50};
   const Rect grip = fluir::editor::moveGrip(frame, 5.0);
   EXPECT_TRUE(frame.contains(grip.topLeft()));
@@ -27,7 +27,7 @@ TEST(Grips, MoveGripSitsInsideTheTopRightCorner) {
   EXPECT_GT(grip.x, frame.x + frame.w / 2);
 }
 
-TEST(Grips, ResizeCornerHugsTheBottomRightCorner) {
+TEST(TestGrips, ResizeGripHugsBottomRightCorner) {
   const Rect frame{10, 20, 100, 50};
   const Rect corner = fluir::editor::resizeCorner(frame, 5.0);
   EXPECT_DOUBLE_EQ(corner.x + corner.w, frame.x + frame.w);
@@ -35,20 +35,20 @@ TEST(Grips, ResizeCornerHugsTheBottomRightCorner) {
   EXPECT_GT(corner.w, 0.0);
 }
 
-TEST(FitInto, WiderThanTargetPillarboxesVertically) {
+TEST(TestFitInto, WiderSourcePillarboxesVertically) {
   // 2:1 into a square: full width, half height, centred.
   expectRectNear(fitInto(Rect{10, 20, 100, 100}, Vec2{200, 100}), Rect{10, 45, 100, 50});
 }
 
-TEST(FitInto, TallerThanTargetPillarboxesHorizontally) {
+TEST(TestFitInto, TallerSourcePillarboxesHorizontally) {
   expectRectNear(fitInto(Rect{10, 20, 100, 100}, Vec2{100, 200}), Rect{35, 20, 50, 100});
 }
 
-TEST(FitInto, MatchingAspectFillsTheTargetExactly) {
+TEST(TestFitInto, MatchingAspectFillsTarget) {
   expectRectNear(fitInto(Rect{10, 20, 80, 40}, Vec2{16, 8}), Rect{10, 20, 80, 40});
 }
 
-TEST(FitInto, DegenerateInputCollapsesToTheTargetCentre) {
+TEST(TestFitInto, DegenerateInputCollapsesToTargetCentre) {
   for (const Vec2 intrinsic : {Vec2{0, 16}, Vec2{16, 0}, Vec2{-4, -4}}) {
     expectRectNear(fitInto(Rect{10, 20, 100, 60}, intrinsic), Rect{60, 50, 0, 0});
   }

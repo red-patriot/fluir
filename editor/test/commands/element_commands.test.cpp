@@ -28,7 +28,7 @@ class TestAddElement : public ::testing::Test {
   pt::ParseTree tree = original;
 };
 
-TEST_F(TestAddElement, AddsNodeToAFunctionBody) {
+TEST_F(TestAddElement, AddsNodeToFunctionBody) {
   blockAt(expected, {2})->nodes.emplace(90, constantNode(90, "4.0"));
   AddElement uut({2}, constantNode(90, "4.0"));
 
@@ -42,7 +42,7 @@ TEST_F(TestAddElement, AddsNodeToAFunctionBody) {
   EXPECT_EQ(tree, expected);
 }
 
-TEST_F(TestAddElement, AddsNodeInsideABranch) {
+TEST_F(TestAddElement, AddsNodeInsideBranch) {
   blockAt(expected, {5, 1, THEN_BRANCH_ID})->nodes.emplace(90, constantNode(90, "4.0"));
   AddElement uut({5, 1, THEN_BRANCH_ID}, constantNode(90, "4.0"));
 

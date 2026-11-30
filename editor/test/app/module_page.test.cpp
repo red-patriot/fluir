@@ -91,7 +91,7 @@ namespace {
   }
 }  // namespace
 
-TEST(ModulePage, ActionsCarryTheStandardShortcuts) {
+TEST(TestModulePage, ActionsHaveStandardShortcuts) {
   Harness h(INT_CONSTANTS);
 
   EXPECT_EQ(h.action("save")->shortcut(), QKeySequence(QKeySequence::Save));
@@ -100,7 +100,7 @@ TEST(ModulePage, ActionsCarryTheStandardShortcuts) {
   EXPECT_EQ(h.action("redo")->shortcut(), QKeySequence(QKeySequence::Redo));
 }
 
-TEST(ModulePage, UndoAndRedoKeepTheirNames) {
+TEST(TestModulePage, UndoRedoKeepPlainNames) {
   Harness h(INT_CONSTANTS);
   int runs = 0;
 
@@ -110,7 +110,7 @@ TEST(ModulePage, UndoAndRedoKeepTheirNames) {
   EXPECT_EQ(h.action("redo")->text(), "Redo");
 }
 
-TEST(ModulePage, UndoAndRedoFollowTheStack) {
+TEST(TestModulePage, UndoRedoFollowStack) {
   Harness h(INT_CONSTANTS);
   int runs = 0;
   EXPECT_FALSE(h.action("undo")->isEnabled());
@@ -129,7 +129,7 @@ TEST(ModulePage, UndoAndRedoFollowTheStack) {
   EXPECT_EQ(runs, 1);
 }
 
-TEST(ModulePage, ShowsItsSceneInTheView) {
+TEST(TestModulePage, ShowsSceneInView) {
   Harness h(INT_CONSTANTS);
 
   const auto* view = h.page.findChild<fluir::editor::GraphView*>();
@@ -137,7 +137,7 @@ TEST(ModulePage, ShowsItsSceneInTheView) {
   EXPECT_NE(dynamic_cast<fluir::editor::ModuleScene*>(view->scene()), nullptr);
 }
 
-TEST(ModulePage, OwnsItsScene) {
+TEST(TestModulePage, OwnsScene) {
   const fluir::editor::EditorContext ctx;
   auto* page = new ModulePage(ctx, std::nullopt, fluir::pt::ParseTree{});
   const QPointer<QObject> scene = page->findChild<fluir::editor::GraphView*>()->scene();
@@ -149,13 +149,13 @@ TEST(ModulePage, OwnsItsScene) {
 }
 
 // TODO: Refactor harness later
-TEST(ModulePage, DocumentHoldsTheLoadedTree) {
+TEST(TestModulePage, DocHoldsLoadedTree) {
   Harness h(INT_CONSTANTS);
 
   EXPECT_EQ(h.page.document().tree(), load(INT_CONSTANTS));
 }
 
-TEST(ModulePage, SceneReadsTheDocumentTree) {
+TEST(TestModulePage, SceneShowsDocTree) {
   Harness h(INT_CONSTANTS);
 
   auto* scene = sceneOf(h.page);
@@ -163,7 +163,7 @@ TEST(ModulePage, SceneReadsTheDocumentTree) {
   EXPECT_EQ(&scene->tree(), &h.page.document().tree());
 }
 
-TEST(ModulePage, ADocEditStaysInTheDocument) {
+TEST(TestModulePage, DocEditStaysInDoc) {
   Harness h(TOP_COMMENT);
 
   setComment(h.page, "goodbye");
@@ -172,7 +172,7 @@ TEST(ModulePage, ADocEditStaysInTheDocument) {
   EXPECT_EQ(docComment(h.page), "goodbye");
 }
 
-TEST(ModulePage, ADocEditReachesTheSceneOnceQueuedEventsRun) {
+TEST(TestModulePage, DocEditReachesSceneAfterFlush) {
   Harness h(TOP_COMMENT);
 
   setComment(h.page, "goodbye");
@@ -182,7 +182,7 @@ TEST(ModulePage, ADocEditReachesTheSceneOnceQueuedEventsRun) {
   EXPECT_EQ(commentText(h.page), "goodbye");
 }
 
-TEST(ModulePage, UndoingADocEditRestoresTheScene) {
+TEST(TestModulePage, UndoRestoresScene) {
   Harness h(TOP_COMMENT);
   setComment(h.page, "goodbye");
   testutil::flushQueued();
@@ -195,14 +195,14 @@ TEST(ModulePage, UndoingADocEditRestoresTheScene) {
   EXPECT_EQ(commentText(h.page), "hello");
 }
 
-TEST(ModulePage, AnInvalidDiagramThrows) {
+TEST(TestModulePage, ThrowsOnInvalidDiagram) {
   const fluir::editor::EditorContext ctx;
   const fluir::pt::ParseTree tree = load(fs::path(TEST_FOLDER) / "build_fails/dangling_sink.fl");
 
   EXPECT_THROW(ModulePage(ctx, std::nullopt, tree), std::invalid_argument);
 }
 
-TEST(ModulePage, SaveWritesTheModuleToTheProgram) {
+TEST(TestModulePage, SaveWritesModuleToProgram) {
   const fs::path program = scratchCopy(INT_CONSTANTS, "save");
   const fluir::pt::ParseTree tree = load(program);
   Harness h(program, tree);
@@ -215,7 +215,7 @@ TEST(ModulePage, SaveWritesTheModuleToTheProgram) {
   EXPECT_EQ(*reloaded.result.tree, tree);
 }
 
-TEST(ModulePage, SaveMarksTheStackClean) {
+TEST(TestModulePage, SaveMarksStackClean) {
   const fs::path program = scratchCopy(INT_CONSTANTS, "clean");
   Harness h(program);
   int runs = 0;
@@ -227,7 +227,7 @@ TEST(ModulePage, SaveMarksTheStackClean) {
   EXPECT_TRUE(h.page.undoStack().isClean());
 }
 
-TEST(ModulePage, SaveAsAddsTheExtensionAndMovesTheProgram) {
+TEST(TestModulePage, SaveAsAddsExtensionAndMovesProgram) {
   Harness h(std::nullopt, fluir::pt::ParseTree{});
   QSignalSpy moved(&h.page, &ModulePage::programChanged);
   const fs::path out = fs::temp_directory_path() / "fluir_page_test_save_as";
@@ -241,7 +241,7 @@ TEST(ModulePage, SaveAsAddsTheExtensionAndMovesTheProgram) {
   EXPECT_EQ(moved.count(), 1);
 }
 
-TEST(ModulePage, ExitRequestsClose) {
+TEST(TestModulePage, ExitRequestsClose) {
   Harness h(INT_CONSTANTS);
   QSignalSpy closes(&h.page, &ModulePage::closeRequested);
 

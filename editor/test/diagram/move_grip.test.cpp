@@ -41,7 +41,7 @@ namespace {
 
 }  // namespace
 
-TEST(MoveGrip, ADragMovesItsNodeLiveInWholeUnits) {
+TEST(TestMoveGrip, DragMovesNodeLiveInWholeUnits) {
   Interaction h("read/simple_binary_expr.fl");
   auto& binary = h.find<diagram::Binary>(1);
   const FlowGraphLocation start = binary.location();
@@ -55,7 +55,7 @@ TEST(MoveGrip, ADragMovesItsNodeLiveInWholeUnits) {
   h.release(h.by(from, 2, 1));
 }
 
-TEST(MoveGrip, SubUnitMotionCarriesOver) {
+TEST(TestMoveGrip, SubUnitMotionCarriesOver) {
   Interaction h("read/simple_binary_expr.fl");
   auto& binary = h.find<diagram::Binary>(1);
   const FlowGraphLocation start = binary.location();
@@ -69,7 +69,7 @@ TEST(MoveGrip, SubUnitMotionCarriesOver) {
   h.release(h.by(from, 0, 0, QPoint(6, 0)));
 }
 
-TEST(MoveGrip, ReleasePushesOneUndoableCommandForTheWholeGesture) {
+TEST(TestMoveGrip, ReleasePushesOneUndoableCommand) {
   Interaction h("read/simple_binary_expr.fl");
   auto& binary = h.find<diagram::Binary>(1);
   const fluir::pt::ParseTree before = h.doc().tree();
@@ -95,7 +95,7 @@ TEST(MoveGrip, ReleasePushesOneUndoableCommandForTheWholeGesture) {
   EXPECT_EQ(binary.location(), movedBy(start, 2, 1));
 }
 
-TEST(MoveGrip, ReleaseCommitsTheMoveToTheDocument) {
+TEST(TestMoveGrip, ReleaseCommitsMoveToDoc) {
   Interaction h("read/simple_binary_expr.fl");
   auto& binary = h.find<diagram::Binary>(1);
   const FlowGraphLocation start = binary.location();
@@ -112,7 +112,7 @@ TEST(MoveGrip, ReleaseCommitsTheMoveToTheDocument) {
   EXPECT_EQ(binary.location(), movedBy(start, 2, 1));
 }
 
-TEST(MoveGrip, UndoMovesAFunctionBack) {
+TEST(TestMoveGrip, UndoMovesFunctionBack) {
   Interaction h("read/simple_binary_expr.fl");
   auto& function = h.find<diagram::Function>(1);
   const FlowGraphLocation start = function.location();
@@ -129,7 +129,7 @@ TEST(MoveGrip, UndoMovesAFunctionBack) {
   EXPECT_EQ(element->location, start);
 }
 
-TEST(MoveGrip, UndoMovesAConditionalBack) {
+TEST(TestMoveGrip, UndoMovesConditionalBack) {
   Interaction h("read/conditional_with_body.fl");
   auto& conditional = h.find<diagram::Conditional>(2);
   const FlowGraphLocation start = conditional.location();
@@ -147,7 +147,7 @@ TEST(MoveGrip, UndoMovesAConditionalBack) {
   EXPECT_EQ(element->location, start);
 }
 
-TEST(MoveGrip, AGestureThatEndsWhereItStartedPushesNothing) {
+TEST(TestMoveGrip, NoOpGesturePushesNothing) {
   Interaction h("read/simple_binary_expr.fl");
   const fluir::pt::ParseTree before = h.tree();
   const QPoint from = grabMove(h, h.find<diagram::Binary>(1));
@@ -161,7 +161,7 @@ TEST(MoveGrip, AGestureThatEndsWhereItStartedPushesNothing) {
   EXPECT_EQ(h.stack().count(), 0);
 }
 
-TEST(MoveGrip, EscapeCancelsALiveDrag) {
+TEST(TestMoveGrip, EscapeCancelsLiveDrag) {
   Interaction h("read/simple_binary_expr.fl");
   auto& binary = h.find<diagram::Binary>(1);
   const fluir::pt::ParseTree before = h.tree();
@@ -177,7 +177,7 @@ TEST(MoveGrip, EscapeCancelsALiveDrag) {
   EXPECT_EQ(h.stack().count(), 0);
 }
 
-TEST(MoveGrip, ConduitsFollowAMovedNode) {
+TEST(TestMoveGrip, ConduitsFollowMovedNode) {
   Interaction h("read/simple_binary_expr.fl");
   auto& conduit = h.find<diagram::Conduit>(4);
   const QPoint from = grabMove(h, h.find<diagram::Constant>(2));
@@ -193,7 +193,7 @@ TEST(MoveGrip, ConduitsFollowAMovedNode) {
   EXPECT_TRUE(routed(conduit)) << "after undo";
 }
 
-TEST(MoveGrip, AFunctionCarriesItsBody) {
+TEST(TestMoveGrip, FunctionCarriesItsBody) {
   Interaction h("read/simple_binary_expr.fl");
   auto& function = h.find<diagram::Function>(1);
   auto& binary = h.find<diagram::Binary>(1);
@@ -210,7 +210,7 @@ TEST(MoveGrip, AFunctionCarriesItsBody) {
   EXPECT_TRUE(routed(h.find<diagram::Conduit>(4)));
 }
 
-TEST(MoveGrip, ANestedNodeMovesInsideItsBranch) {
+TEST(TestMoveGrip, NestedNodeMovesInsideBranch) {
   Interaction h("read/conditional_with_body.fl");
   auto& binary = h.find<diagram::Binary>(16);
   const auto* branch = binary.parentItem();
@@ -224,7 +224,7 @@ TEST(MoveGrip, ANestedNodeMovesInsideItsBranch) {
 }
 
 // Moves snap but do not clamp: a node can leave its scope's visible area.
-TEST(MoveGrip, ANodeCanMovePastItsScopesEdge) {
+TEST(TestMoveGrip, NodeCanMovePastScopeEdge) {
   Interaction h("read/simple_binary_expr.fl");
   auto& binary = h.find<diagram::Binary>(1);
   const auto* scope = binary.parentItem();
@@ -237,7 +237,7 @@ TEST(MoveGrip, ANodeCanMovePastItsScopesEdge) {
   EXPECT_EQ(binary.parentItem(), scope);
 }
 
-TEST(MoveGrip, DeltasAreMeasuredInSceneUnits) {
+TEST(TestMoveGrip, DeltasAreMeasuredInSceneUnits) {
   Interaction h("read/simple_binary_expr.fl");
   auto& binary = h.find<diagram::Binary>(1);
   const FlowGraphLocation start = binary.location();
@@ -249,7 +249,7 @@ TEST(MoveGrip, DeltasAreMeasuredInSceneUnits) {
   EXPECT_EQ(binary.location(), movedBy(start, 2, 0));
 }
 
-TEST(MoveGrip, ATopLevelCommentMoves) {
+TEST(TestMoveGrip, TopLevelCommentMoves) {
   Interaction h("read/top_level_comment_only.fl");
   auto& comment = h.find<diagram::Comment>(1);
   const FlowGraphLocation start = comment.location();

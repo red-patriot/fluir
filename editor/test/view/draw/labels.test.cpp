@@ -27,7 +27,7 @@ namespace {
   }
 }  // namespace
 
-TEST(TestLabels, CallRowsStackBelowTheHeaderInsideTheNode) {
+TEST(TestLabels, CallRowsStackBelowHeader) {
   const Rect header = fluir::editor::draw::headerRect(RECT, CTX.layout);
   const Rect first = fluir::editor::draw::callRowRect(RECT, 0, CTX.layout);
   const Rect second = fluir::editor::draw::callRowRect(RECT, 1, CTX.layout);
@@ -41,7 +41,7 @@ TEST(TestLabels, CallRowsStackBelowTheHeaderInsideTheNode) {
   EXPECT_LE(first.y + first.h, second.y);
 }
 
-TEST(TestLabels, FunctionNameSitsInTheHeaderBand) {
+TEST(TestLabels, FunctionNameSitsInHeaderBand) {
   const Rect name = fluir::editor::draw::nameRect(makeFunction(), RECT, CTX.layout);
 
   EXPECT_TRUE(inside(name, Rect{RECT.x, RECT.y, RECT.w, CTX.layout.headerH()}));
@@ -64,7 +64,7 @@ TEST(TestLabels, ReturnTypeSitsInsideTheReturn) {
   EXPECT_GT(type.w, 0);
 }
 
-TEST(TestLabels, ATypeTagIsWideEnoughForItsWholeText) {
+TEST(TestLabels, TypeTagFitsItsText) {
   const fluir::editor::draw::Signature fn = makeFunction();
   const double needed =
     QFontMetricsF(fluir::editor::style::tagFont()).horizontalAdvance("I32") + 2 * CTX.layout.textPad;

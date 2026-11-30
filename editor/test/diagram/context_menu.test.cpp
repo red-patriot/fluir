@@ -85,7 +85,7 @@ namespace {
 
 }  // namespace
 
-TEST(TestContextMenu, AFunctionsHeaderSelectsItAndOffersItsEdits) {
+TEST(TestContextMenu, FunctionHeaderSelectsAndOffersEdits) {
   Interaction h{"interaction/wired_function.fl"};
   auto& function = h.find<diagram::Function>(1);
 
@@ -97,7 +97,7 @@ TEST(TestContextMenu, AFunctionsHeaderSelectsItAndOffersItsEdits) {
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&function});
 }
 
-TEST(TestContextMenu, AFunctionsMoveGripOpensTheSameMenu) {
+TEST(TestContextMenu, FunctionMoveGripOpensSameMenu) {
   Interaction h{"interaction/wired_function.fl"};
 
   h.contextClick(h.aim(*Interaction::directChildren<diagram::MoveGrip>(h.find<diagram::Function>(1)).at(0)));
@@ -140,7 +140,7 @@ TEST(TestContextMenu, CanAddReturnToFunction) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestContextMenu, AConditionalsHeaderSelectsItAndOffersItsEdits) {
+TEST(TestContextMenu, ConditionalHeaderSelectsAndOffersEdits) {
   Interaction h{"interaction/ported_conditional.fl"};
   auto& conditional = h.find<diagram::Conditional>(2);
 
@@ -198,7 +198,7 @@ TEST(TestContextMenu, CanDeletePort) {
   EXPECT_EQ(h.stack().count(), 1);
 }
 
-TEST(TestContextMenu, TheConditionPortOffersNoMenu) {
+TEST(TestContextMenu, ConditionPortOffersNoMenu) {
   Interaction h{"interaction/ported_conditional.fl"};
   const pt::ParseTree before = h.tree();
 
@@ -243,7 +243,7 @@ TEST(TestContextMenu, CanDeleteReturn) {
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(TestContextMenu, DeleteOnANodeMatchesTheDeleteKey) {
+TEST(TestContextMenu, NodeDeleteMatchesDeleteKey) {
   pt::ParseTree expected;
   {
     Interaction twin{"interaction/fan_out.fl"};

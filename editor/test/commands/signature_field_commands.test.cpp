@@ -68,7 +68,7 @@ TEST_F(TestSignatureFieldCommands, RenamesFunction) {
   expectRoundTrip(uut);
 }
 
-TEST_F(TestSignatureFieldCommands, RenameIgnoresWhatIsNotAFunction) {
+TEST_F(TestSignatureFieldCommands, RenameIgnoresNonFunction) {
   expectNoOp(Rename(99, "sum"));
   expectNoOp(Rename(10, "sum"));
 }

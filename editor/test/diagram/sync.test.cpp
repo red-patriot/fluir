@@ -208,7 +208,7 @@ namespace {
   };
 }  // namespace
 
-TEST(TestSync, UpdatesALeafInAFunctionBody) {
+TEST(TestSync, UpdatesLeafInFunctionBody) {
   Interaction h("read/function_call.fl");
   auto& call = h.find<diagram::Call>(3);
   pt::ParseTree tree = h.tree();
@@ -223,7 +223,7 @@ TEST(TestSync, UpdatesALeafInAFunctionBody) {
   EXPECT_EQ(targetName(call), "sub");
 }
 
-TEST(TestSync, UpdatesATopLevelComment) {
+TEST(TestSync, UpdatesTopLevelComment) {
   Interaction h("read/top_level_comment_only.fl");
   auto& comment = h.find<diagram::Comment>(1);
   pt::ParseTree tree = h.tree();
@@ -237,7 +237,7 @@ TEST(TestSync, UpdatesATopLevelComment) {
   EXPECT_EQ(comment.data(), *next);
 }
 
-TEST(TestSync, UpdatesALeafInsideABranch) {
+TEST(TestSync, UpdatesLeafInsideBranch) {
   Interaction h("read/conditional_with_body.fl");
   auto& conditional = h.find<diagram::Conditional>(2);
   auto* thenConstant = getChild<diagram::Constant>(*conditional.thenBranch(), 2);
@@ -258,7 +258,7 @@ TEST(TestSync, UpdatesALeafInsideABranch) {
   EXPECT_EQ(&h.find<diagram::Conditional>(2), &conditional);
 }
 
-TEST(TestSync, UpdatesALeafInTheElseBranch) {
+TEST(TestSync, UpdatesLeafInElseBranch) {
   Interaction h("read/conditional_with_body.fl");
   auto& conditional = h.find<diagram::Conditional>(2);
   auto* elseConstant = getChild<diagram::Constant>(*conditional.elseBranch(), 2);
@@ -274,7 +274,7 @@ TEST(TestSync, UpdatesALeafInTheElseBranch) {
   EXPECT_EQ(elseConstant->data(), *next);
 }
 
-TEST(TestSync, MovesAnUpdatedLeaf) {
+TEST(TestSync, MovesUpdatedLeaf) {
   Interaction h("read/function_call.fl");
   auto& constant = h.find<diagram::Constant>(1);
   pt::ParseTree tree = h.tree();
@@ -290,7 +290,7 @@ TEST(TestSync, MovesAnUpdatedLeaf) {
   EXPECT_EQ(constant.pos(), QPointF(next->location.x * h.unit(), next->location.y * h.unit()));
 }
 
-TEST(TestSync, MovesAFunction) {
+TEST(TestSync, MovesFunction) {
   Interaction h("read/function_call.fl");
   auto& function = h.find<diagram::Function>(1);
   pt::ParseTree tree = h.tree();
@@ -308,7 +308,7 @@ TEST(TestSync, MovesAFunction) {
   EXPECT_EQ(function.pos(), QPointF(next->location.x * h.unit(), next->location.y * h.unit()));
 }
 
-TEST(TestSync, MovesAConditional) {
+TEST(TestSync, MovesConditional) {
   Interaction h("read/conditional_with_body.fl");
   auto& conditional = h.find<diagram::Conditional>(2);
   auto* thenConstant = getChild<diagram::Constant>(*conditional.thenBranch(), 2);
@@ -347,7 +347,7 @@ TEST(TestSync, LeavesUntouchedLeavesAlone) {
   EXPECT_EQ(other.data(), before);
 }
 
-TEST(TestSync, KeepsADraftInAnUntouchedField) {
+TEST(TestSync, KeepsDraftInUntouchedField) {
   Interaction h("read/function_call.fl");
   auto& drafted = h.find<diagram::Call>(3);
   pt::ParseTree tree = h.tree();
@@ -362,7 +362,7 @@ TEST(TestSync, KeepsADraftInAnUntouchedField) {
   EXPECT_EQ(targetName(drafted), "draft");
 }
 
-TEST(TestSync, CreatesANodeAddedToAFunctionBody) {
+TEST(TestSync, CreatesNodeAddedToFunctionBody) {
   Interaction h("read/function_call.fl");
   auto& function = h.find<diagram::Function>(1);
   auto& other = h.find<diagram::Constant>(1);
@@ -381,7 +381,7 @@ TEST(TestSync, CreatesANodeAddedToAFunctionBody) {
   EXPECT_EQ(tree, h.tree());
 }
 
-TEST(TestSync, CreatesANodeInsideABranch) {
+TEST(TestSync, CreatesNodeInsideBranch) {
   Interaction h("read/conditional_with_body.fl");
   auto& conditional = h.find<diagram::Conditional>(2);
   pt::ParseTree tree = h.tree();
@@ -396,7 +396,7 @@ TEST(TestSync, CreatesANodeInsideABranch) {
   EXPECT_EQ(tree, h.tree());
 }
 
-TEST(TestSync, CreatesATopLevelComment) {
+TEST(TestSync, CreatesTopLevelComment) {
   Interaction h("read/function_call.fl");
   pt::ParseTree tree = h.tree();
   const pt::Comment added{.id = 90, .location = {.x = 200, .y = 5, .width = 20, .height = 10}, .text = "new"};
@@ -409,7 +409,7 @@ TEST(TestSync, CreatesATopLevelComment) {
   EXPECT_EQ(tree, h.tree());
 }
 
-TEST(TestSync, CreatesATopLevelFunction) {
+TEST(TestSync, CreatesTopLevelFunction) {
   Interaction h("read/function_call.fl");
   pt::ParseTree tree = h.tree();
   pt::FunctionDecl added{.id = 90, .location = {.x = 200, .y = 5, .width = 50, .height = 50}, .name = "added"};
@@ -423,7 +423,7 @@ TEST(TestSync, CreatesATopLevelFunction) {
   EXPECT_EQ(tree, h.tree());
 }
 
-TEST(TestSync, CreatesAConditionalWithChildren) {
+TEST(TestSync, CreatesConditionalWithChildren) {
   Interaction h("read/function_call.fl");
   pt::ParseTree tree = h.tree();
   auto* fn = elementAt<pt::FunctionDecl>(tree, {1});
@@ -445,7 +445,7 @@ TEST(TestSync, CreatesAConditionalWithChildren) {
   EXPECT_EQ(tree, h.tree());
 }
 
-TEST(TestSync, RemovesANodeMissingFromTheTree) {
+TEST(TestSync, RemovesNodeMissingFromTree) {
   Interaction h("read/conditional_with_body.fl");
   auto& conditional = h.find<diagram::Conditional>(2);
   const diagram::Scope& branch = *conditional.thenBranch();
@@ -465,7 +465,7 @@ TEST(TestSync, RemovesANodeMissingFromTheTree) {
   EXPECT_EQ(tree, h.tree());
 }
 
-TEST(TestSync, RemovesATopLevelDeclaration) {
+TEST(TestSync, RemovesTopLevelDeclaration) {
   Interaction h("read/mixed_comments.fl");
   ASSERT_EQ(1, count<diagram::Comment>(h, 2));
   pt::ParseTree tree = h.tree();
@@ -477,7 +477,7 @@ TEST(TestSync, RemovesATopLevelDeclaration) {
   EXPECT_EQ(tree, h.tree());
 }
 
-TEST(TestSync, RemovesAContainerWithItsContents) {
+TEST(TestSync, RemovesContainerWithContents) {
   Interaction h("read/conditional_with_body.fl");
   pt::ParseTree tree = h.tree();
   auto* fn = elementAt<pt::FunctionDecl>(tree, {1});
@@ -492,7 +492,7 @@ TEST(TestSync, RemovesAContainerWithItsContents) {
   EXPECT_EQ(tree, h.tree());
 }
 
-TEST(TestSync, ReplacesAnItemOfAnotherKind) {
+TEST(TestSync, ReplacesItemOfOtherKind) {
   Interaction h("read/conditional_with_body.fl");
   pt::ParseTree tree = h.tree();
   auto* fn = elementAt<pt::FunctionDecl>(tree, {1});
@@ -508,7 +508,7 @@ TEST(TestSync, ReplacesAnItemOfAnotherKind) {
   EXPECT_EQ(tree, h.tree());
 }
 
-TEST(TestSync, RemovalWaitsForTheQueuedSync) {
+TEST(TestSync, RemovalWaitsForQueuedSync) {
   Interaction h("read/conditional_with_body.fl");
   const pt::Constant before = h.find<diagram::Constant>(1).data();
 
@@ -602,7 +602,7 @@ TEST(TestSync, SyncsConduitsInsideBranch) {
   EXPECT_EQ(tree, h.tree());
 }
 
-TEST(TestSync, HandlesRecreatedEndpoint) {
+TEST(TestSync, RewiresRecreatedEndpoint) {
   Interaction h("read/simple_binary_expr.fl");
   pt::ParseTree tree = h.tree();
   const pt::Unary replacement{
@@ -636,7 +636,7 @@ TEST(TestSync, RemovesConduitsOfRemovedNode) {
   EXPECT_EQ(tree, h.tree());
 }
 
-TEST(TestSync, DeleteAndUndoWork) {
+TEST(TestSync, UndoRestoresDeletedNode) {
   Interaction h("read/simple_binary_expr.fl");
   const pt::ParseTree original = h.tree();
 
@@ -655,7 +655,7 @@ TEST(TestSync, DeleteAndUndoWork) {
   EXPECT_EQ(original, h.tree());
 }
 
-TEST(TestSync, ShowsFunctionsNewName) {
+TEST(TestSync, ShowsNewFunctionName) {
   Interaction h("interaction/wired_function.fl");
   auto& function = h.find<diagram::Function>(1);
   pt::ParseTree tree = h.tree();
@@ -815,7 +815,7 @@ TEST(TestSync, ReplacesReturnWithAnotherId) {
   EXPECT_EQ(tree, h.tree());
 }
 
-TEST(TestSync, KeepsDraftInTheNameOfUnchangedSignature) {
+TEST(TestSync, KeepsDraftInUnchangedSignatureName) {
   Interaction h("interaction/wired_function.fl");
   auto& function = h.find<diagram::Function>(1);
   pt::ParseTree tree = h.tree();
@@ -1008,7 +1008,7 @@ TEST(TestSync, ShownBranchSurvivesEditToChildNode) {
   EXPECT_FALSE(conditional.thenBranch()->isVisible());
 }
 
-TEST(TestSync, RecreatedConditionalShowsThen) {
+TEST(TestSync, RecreatedConditionalShowsThenBranch) {
   Interaction h("read/conditional_with_body.fl");
   h.find<diagram::Conditional>(2).switchBranch();
 

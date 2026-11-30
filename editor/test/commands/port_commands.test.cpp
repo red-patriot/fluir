@@ -55,7 +55,7 @@ class TestPortCommands : public ::testing::Test {
   pt::ParseTree expected = original;
 };
 
-TEST_F(TestPortCommands, AddPortAppendsAnInput) {
+TEST_F(TestPortCommands, AddPortAppendsInput) {
   conditionalOf(expected).inputs.push_back(NEW_PORT);
   AddPort uut(CONDITIONAL, false, NEW_PORT);
 
@@ -81,7 +81,7 @@ TEST_F(TestPortCommands, AddPortThrowsOnExistingInnerId) {
   }
 }
 
-TEST_F(TestPortCommands, AddPortIgnoresWhatIsNotConditional) {
+TEST_F(TestPortCommands, AddPortIgnoresNonConditional) {
   for (const fluir::FullID& id : NOT_CONDITIONALS) {
     AddPort uut(id, false, NEW_PORT);
 
@@ -89,7 +89,7 @@ TEST_F(TestPortCommands, AddPortIgnoresWhatIsNotConditional) {
   }
 }
 
-TEST_F(TestPortCommands, DeletingAnInputDropsItsInnerWiresAndShiftsLaterOuterWiresDown) {
+TEST_F(TestPortCommands, DeleteInputDropsInnerWiresAndShiftsLaterOuterWires) {
   auto& inputs = conditionalOf(expected).inputs;
   inputs.erase(inputs.begin());
   conditionalOf(expected).elseScope->conduits.erase(8);
@@ -99,7 +99,7 @@ TEST_F(TestPortCommands, DeletingAnInputDropsItsInnerWiresAndShiftsLaterOuterWir
   expectRoundTrip(uut, original, expected);
 }
 
-TEST_F(TestPortCommands, DeletingWiredInputDropsWiresOnBothSides) {
+TEST_F(TestPortCommands, DeleteInputDropsWiresOnBothSides) {
   conditionalOf(expected).inputs.pop_back();
   conditionalOf(expected).thenScope->conduits.erase(6);
   bodyOf(expected).conduits.erase(6);
@@ -108,7 +108,7 @@ TEST_F(TestPortCommands, DeletingWiredInputDropsWiresOnBothSides) {
   expectRoundTrip(uut, original, expected);
 }
 
-TEST_F(TestPortCommands, DeletingInputKeepsTheOtherSinks) {
+TEST_F(TestPortCommands, DeleteInputKeepsOtherSinks) {
   pt::ParseTree fanned = original;
   bodyOf(fanned).conduits.at(6).children = {
     {.target = 2, .index = 1}, {.target = 2, .index = 2}, {.target = 4, .index = 0}};
@@ -122,7 +122,7 @@ TEST_F(TestPortCommands, DeletingInputKeepsTheOtherSinks) {
   expectRoundTrip(uut, fanned, expected);
 }
 
-TEST_F(TestPortCommands, DeletingOutputDropsWiresOutsideAndInBranches) {
+TEST_F(TestPortCommands, DeleteOutputDropsWiresOnBothSides) {
   conditionalOf(expected).outputs.clear();
   conditionalOf(expected).thenScope->conduits.erase(7);
   conditionalOf(expected).elseScope->conduits.erase(8);
@@ -132,7 +132,7 @@ TEST_F(TestPortCommands, DeletingOutputDropsWiresOutsideAndInBranches) {
   expectRoundTrip(uut, original, expected);
 }
 
-TEST_F(TestPortCommands, DeletingOutputShiftsLaterOuterWiresDown) {
+TEST_F(TestPortCommands, DeleteOutputShiftsLaterOuterWires) {
   pt::ParseTree two = original;
   conditionalOf(two).outputs.push_back(NEW_PORT);
   bodyOf(two).conduits.emplace(8,

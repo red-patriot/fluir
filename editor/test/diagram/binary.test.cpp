@@ -26,7 +26,7 @@ class TestBinary : public testing::Test {
   Interaction h{"interaction/leaf_edits.fl"};
 };
 
-TEST_F(TestBinary, PicksAnOperator) {
+TEST_F(TestBinary, PicksOperator) {
   h.choose(choice(), "*");
 
   EXPECT_EQ(h.stack().count(), 1);

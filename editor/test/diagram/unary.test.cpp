@@ -25,7 +25,7 @@ class TestUnary : public testing::Test {
   Interaction h{"interaction/leaf_edits.fl"};
 };
 
-TEST_F(TestUnary, PicksAnOperator) {
+TEST_F(TestUnary, PicksOperator) {
   h.choose(choice(), "!");
 
   EXPECT_EQ(h.stack().count(), 1);
@@ -49,7 +49,7 @@ TEST_P(TestUnaryOnEachFixture, ShowsItsData) {
   }
 }
 
-INSTANTIATE_TEST_SUITE_P(Test,
+INSTANTIATE_TEST_SUITE_P(Fixtures,
                          TestUnaryOnEachFixture,
                          testing::ValuesIn(testutil::readWriteFixtures(true)),
                          testutil::fixtureName);

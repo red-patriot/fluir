@@ -39,7 +39,7 @@ namespace {
 
 }  // namespace
 
-TEST(TestShapeChoice, ClickingShowsOptions) {
+TEST(TestShapeChoice, ClickShowsOptions) {
   Harness h;
 
   h.click(h.aim(h.choice));
@@ -92,7 +92,7 @@ TEST(TestShapeChoice, IgnoresRightClick) {
   EXPECT_EQ(Interaction::popup(), nullptr);
 }
 
-TEST(TestShapeChoice, RefreshShowsTheCurrentValue) {
+TEST(TestShapeChoice, RefreshShowsCurrentValue) {
   Harness h;
   EXPECT_EQ(h.choice.text(), "+");
 

@@ -65,7 +65,7 @@ TEST(TestShapeLineEdit, CommitsOnEnter) {
   EXPECT_EQ(h.fake.value, "42");
 }
 
-TEST(TestShapeLineEdit, NoDoubleSetWhenValueUpdatesLate) {
+TEST(TestShapeLineEdit, SetsOnceWhenValueUpdatesLate) {
   Harness h;
   h.fake.applies = false;
 
@@ -75,7 +75,7 @@ TEST(TestShapeLineEdit, NoDoubleSetWhenValueUpdatesLate) {
   EXPECT_EQ(h.fake.sets, 1);
 }
 
-TEST(TestShapeLineEdit, RefreshAfterASetShowsTheNewValue) {
+TEST(TestShapeLineEdit, RefreshAfterSetShowsNewValue) {
   Harness h;
 
   h.typeInto(h.field, "42");
@@ -130,7 +130,7 @@ TEST(TestShapeLineEdit, ShowsWhileInvalid) {
   EXPECT_EQ(h.fake.sets, 0);
 }
 
-TEST(TestShapeLineEdit, NoSetWhenUnchanged) {
+TEST(TestShapeLineEdit, SkipsSetWhenUnchanged) {
   Harness h;
 
   h.typeInto(h.field, "-5");

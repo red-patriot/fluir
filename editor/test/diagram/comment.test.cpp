@@ -46,7 +46,7 @@ TEST_F(TestComment, CommitsMultipleLines) {
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&comment()});
 }
 
-TEST_F(TestComment, UndoRestoresTheText) {
+TEST_F(TestComment, UndoRestoresText) {
   const pt::ParseTree before = h.doc().tree();
   enter(field(), "bye");
   flushQueued();

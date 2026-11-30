@@ -34,7 +34,7 @@ class TestCall : public testing::Test {
   Interaction h{"interaction/leaf_edits.fl"};
 };
 
-TEST_F(TestCall, CommitsTheTarget) {
+TEST_F(TestCall, CommitsTarget) {
   enter(field(0), "sum");
 
   EXPECT_EQ(h.stack().count(), 1);
@@ -46,7 +46,7 @@ TEST_F(TestCall, CommitsTheTarget) {
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&call()});
 }
 
-TEST_F(TestCall, RenamesOnlyTheEditedArgument) {
+TEST_F(TestCall, RenamesOnlyEditedArgument) {
   enter(field(2), "rhs");
 
   EXPECT_EQ(h.stack().count(), 1);
@@ -59,7 +59,7 @@ TEST_F(TestCall, RenamesOnlyTheEditedArgument) {
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&call()});
 }
 
-TEST_F(TestCall, RefusesATargetThatIsNotAnIdentifier) {
+TEST_F(TestCall, RefusesNonIdentifierTarget) {
   h.typeInto(field(0), "a-b");
   EXPECT_FALSE(field(0).isValid());
   clickAway();

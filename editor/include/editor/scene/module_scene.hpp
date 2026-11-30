@@ -4,7 +4,6 @@
 #include <memory>
 #include <QGraphicsItem>
 #include <QGraphicsScene>
-#include <QUndoStack>
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
 #include "editor/core/editor_context.hpp"
@@ -14,8 +13,7 @@
 
 namespace fluir::editor {
 
-  /** A module's data-flow diagram. Its items push their edits onto `doc`'s stack and ask `intelligence` what to offer.
-   */
+  /** A module's data-flow diagram. */
   class ModuleScene : public QGraphicsScene {
     Q_OBJECT
 
@@ -30,7 +28,6 @@ namespace fluir::editor {
     static ModuleScene& of(const QGraphicsItem& item) { return static_cast<ModuleScene&>(*item.scene()); }
 
     const EditorContext& context() const { return ctx_; }
-    QUndoStack& undoStack() const { return doc_.undoStack(); }
     /** Executes the given command on the current document. */
     void execute(std::unique_ptr<DocCommand> command);
     const pt::ParseTree& tree() const { return doc_.tree(); }

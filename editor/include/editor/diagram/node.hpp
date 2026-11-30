@@ -15,9 +15,7 @@
 #include "compiler/models/id.hpp"
 #include "compiler/models/location.hpp"
 #include "editor/core/editor_context.hpp"
-#include "editor/core/field.hpp"
 #include "editor/core/geometry.hpp"
-#include "editor/diagram/field_part.hpp"
 #include "editor/view/draw/draw_utils.hpp"
 
 namespace fluir::editor::diagram {
@@ -39,17 +37,6 @@ namespace fluir::editor::diagram {
 
     /** Moves and sizes this node, carrying its parts along. */
     void setLocation(const FlowGraphLocation& location);
-
-    /** The pretty value to display for `field`. */
-    virtual std::string displayText(Field field) const;
-    /** `field`'s value as text; empty for a field this node lacks. */
-    virtual std::string text(Field field) const;
-    /** Whether `setText` would take `text` for `field`. */
-    virtual bool accepts(Field field, std::string_view text) const;
-    /** Sets `field` from `text` and refreshes the parts that show it. False, with nothing changed, if refused. */
-    bool setText(Field field, std::string_view text);
-    /** The options a choice field offers. */
-    virtual std::vector<std::string> choices(Field field) const;
 
     QRectF boundingRect() const override;
 
@@ -80,11 +67,8 @@ namespace fluir::editor::diagram {
     virtual void storeLocation(const FlowGraphLocation& location) = 0;
     /** Lays the kind's own parts out over the current frame. */
     virtual void arrange() = 0;
-    /** Stores `text`, which `accepts` took, into `field`. */
-    virtual void write(Field field, std::string_view text);
 
     void place();
-    std::vector<FieldPart*> fieldParts() const;
 
     MoveGrip* moveGrip_ = nullptr;
     ResizeGrip* resizeGrip_ = nullptr;

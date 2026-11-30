@@ -148,14 +148,6 @@ TEST(ModulePage, OwnsItsScene) {
   EXPECT_EQ(scene, nullptr);
 }
 
-TEST(ModulePage, ItsSceneEditsGoOnItsStack) {
-  Harness h(INT_CONSTANTS);
-
-  auto* scene = sceneOf(h.page);
-  ASSERT_NE(scene, nullptr);
-  EXPECT_EQ(&scene->undoStack(), &h.page.undoStack());
-}
-
 // TODO: Refactor harness later
 TEST(ModulePage, DocumentHoldsTheLoadedTree) {
   Harness h(INT_CONSTANTS);

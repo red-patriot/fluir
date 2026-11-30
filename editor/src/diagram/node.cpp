@@ -9,11 +9,7 @@
 #include <utility>
 
 #include "editor/commands/delete_element.hpp"
-#include "editor/core/field.hpp"
 #include "editor/diagram/context_menu.hpp"
-#include "editor/diagram/edits.hpp"
-#include "editor/diagram/field_text.hpp"
-#include "editor/diagram/field_view.hpp"
 #include "editor/diagram/move_grip.hpp"
 #include "editor/diagram/resize_grip.hpp"
 #include "editor/diagram/scope.hpp"
@@ -37,9 +33,6 @@ namespace fluir::editor::diagram {
   void FluirNode::redisplay() {
     place();
     arrange();
-    for (FieldPart* part : fieldParts()) {
-      part->refresh();
-    }
     update();
   }
 
@@ -64,33 +57,6 @@ namespace fluir::editor::diagram {
       *menu, "Delete", [this] { ModuleScene::of(*this).execute(std::make_unique<DeleteElement>(fullIdOf(*this))); });
     popUp(std::move(menu), event->screenPos());
   }
-
-  std::string FluirNode::displayText(Field field) const {
-    // By default, the display is the same as the raw text
-    return text(field);
-  }
-
-  std::string FluirNode::text(Field) const { return {}; }
-
-  bool FluirNode::accepts(Field, std::string_view) const { return false; }
-
-  bool FluirNode::setText(Field field, std::string_view text) {
-    if (!accepts(field, text)) {
-      return false;
-    }
-    write(field, text);
-    for (FieldPart* part : fieldParts()) {
-      if (part->field() == field) {
-        part->refresh();
-      }
-    }
-    update();
-    return true;
-  }
-
-  std::vector<std::string> FluirNode::choices(Field) const { return {}; }
-
-  void FluirNode::write(Field, std::string_view) { }
 
   QRectF FluirNode::boundingRect() const {
     const Rect local = frame();
@@ -126,23 +92,6 @@ namespace fluir::editor::diagram {
       return rect;
     }
     return {rect.x, rect.y, std::max(0.0, grip.x - rect.x), rect.h};
-  }
-
-  std::vector<FieldPart*> FluirNode::fieldParts() const {
-    std::vector<FieldPart*> parts;
-    QList<QGraphicsItem*> pending = childItems();
-    while (!pending.isEmpty()) {
-      QGraphicsItem* item = pending.takeLast();
-      // Nested nodes, and the scopes that hold them, own their own fields.
-      if (dynamic_cast<FluirNode*>(item) != nullptr || dynamic_cast<Scope*>(item) != nullptr) {
-        continue;
-      }
-      if (auto* part = dynamic_cast<FieldPart*>(item)) {
-        parts.push_back(part);
-      }
-      pending.append(item->childItems());
-    }
-    return parts;
   }
 
   void FluirNode::place() {

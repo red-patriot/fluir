@@ -13,9 +13,8 @@ set(FLUIR_EDITOR_APP_TEST_SOURCES
 
 set(FLUIR_EDITOR_COMMANDS_TEST_SOURCES
     commands/port_commands.test.cpp commands/signature_commands.test.cpp
-    commands/removed_element.test.cpp commands/scalar_commands.test.cpp
-    commands/set_location.test.cpp commands/element_commands.test.cpp
-    commands/conduit_commands.test.cpp
+    commands/scalar_commands.test.cpp commands/set_location.test.cpp
+    commands/element_commands.test.cpp commands/conduit_commands.test.cpp
     commands/signature_field_commands.test.cpp
 )
 
@@ -31,10 +30,8 @@ set(FLUIR_EDITOR_DIAGRAM_TEST_SOURCES
     diagram/conduit_drag.test.cpp
     diagram/context_menu.test.cpp
     diagram/delete.test.cpp
-    diagram/edits.test.cpp
     diagram/export.test.cpp
     diagram/function.test.cpp
-    diagram/ids.test.cpp
     diagram/move_grip.test.cpp
     diagram/port_drag.test.cpp
     diagram/resize_grip.test.cpp

@@ -27,7 +27,6 @@
 #include "diagram_probe.hpp"
 #include "editor/app/module_page.hpp"
 #include "editor/core/editor_context.hpp"
-#include "editor/core/field.hpp"
 #include "editor/diagram/export.hpp"
 #include "editor/diagram/move_grip.hpp"
 #include "editor/diagram/node.hpp"
@@ -121,27 +120,6 @@ namespace testutil {
       const QPainterPath clip = item.clipPath();
       const QRectF shown = clip.isEmpty() ? item.boundingRect() : clip.boundingRect();
       return aimAt(item.mapToScene(shown.center()) + offset);
-    }
-
-    /** `node`'s one field part of type `T` for `field`, among all its descendants. */
-    template <typename T>
-    static T& fieldOf(const fluir::editor::diagram::FluirNode& node, fluir::editor::Field field) {
-      const QList<QGraphicsItem*> top = node.childItems();
-      std::vector<QGraphicsItem*> pending(top.begin(), top.end());
-      std::vector<T*> found;
-      while (!pending.empty()) {
-        QGraphicsItem* item = pending.back();
-        pending.pop_back();
-        if (auto* part = dynamic_cast<T*>(item); part != nullptr && &part->node() == &node && part->field() == field) {
-          found.push_back(part);
-        }
-        const QList<QGraphicsItem*> children = item->childItems();
-        pending.insert(pending.end(), children.begin(), children.end());
-      }
-      if (found.size() != 1) {
-        throw std::logic_error("expected one field part");
-      }
-      return *found.front();
     }
 
     /** `owner`'s terminal on the `output` side at `index`. */

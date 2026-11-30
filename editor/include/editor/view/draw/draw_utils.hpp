@@ -6,7 +6,6 @@
 #include <vector>
 
 #include "editor/core/editor_context.hpp"
-#include "editor/core/field.hpp"
 #include "editor/core/geometry.hpp"
 
 namespace fluir::editor {

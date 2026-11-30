@@ -14,7 +14,6 @@
 #include "editor/core/scope_path.hpp"
 #include "editor/diagram/add.hpp"
 #include "editor/diagram/conditional.hpp"
-#include "editor/diagram/export.hpp"
 #include "editor/diagram/grid.hpp"
 #include "editor/diagram/node.hpp"
 #include "editor/scene/completion_popup.hpp"

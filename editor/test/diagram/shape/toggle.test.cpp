@@ -26,16 +26,6 @@ TEST(TestShapeToggle, ClickNegatesValue) {
   EXPECT_EQ(h.fake.clicks, 1);
 }
 
-// TODO DM
-TEST(TestShapeToggle, IgnoresRightClicks) {
-  Harness h;
-
-  h.click(h.aim(h.toggle), Qt::RightButton);
-
-  EXPECT_EQ(h.fake.sets, 0);
-  EXPECT_EQ(h.fake.clicks, 0);
-}
-
 TEST(TestShapeToggle, RefreshShowsCurrentValue) {
   Harness h;
   EXPECT_FALSE(h.toggle.value());

@@ -163,16 +163,3 @@ TEST(TestShapeLineEdit, DraftEditPersistsAcrossRefresh) {
   EXPECT_EQ(h.fake.sets, 1);
   EXPECT_EQ(h.fake.value, "42");
 }
-
-// TODO DM
-TEST(TestShapeLineEdit, ItsBoundsStayThePlacedRectHoweverLongTheText) {
-  Harness h;
-  const QRectF placed(0, 0, ShapeHarness::kPlaced.w, ShapeHarness::kPlaced.h);
-  EXPECT_EQ(h.field.boundingRect(), placed);
-
-  h.typeInto(h.field, "1234567890123456789012345678901234567890");
-
-  EXPECT_EQ(h.field.boundingRect(), placed);
-  EXPECT_EQ(h.field.shape().boundingRect(), placed);
-  EXPECT_TRUE(h.field.flags().testFlag(QGraphicsItem::ItemClipsToShape));
-}

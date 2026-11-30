@@ -27,8 +27,6 @@ class TestNextId : public ::testing::Test {
   pt::ParseTree tree = basicProgram();
 };
 
-// TODO DM
-
 TEST_F(TestNextId, TopLevelExceedsEveryDeclaration) { EXPECT_EQ(nextId(tree, {}), 11); }
 
 TEST_F(TestNextId, EmptyBodyGetsAValidId) { EXPECT_NE(nextId(tree, {1}), INVALID_ID); }

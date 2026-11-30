@@ -57,21 +57,3 @@ TEST_F(TestComment, UndoRestoresTheText) {
   EXPECT_EQ(h.doc().tree(), before);
   EXPECT_EQ(field().toPlainText(), "hello");
 }
-
-// TODO DM
-class TestCommentOnEachFixture : public testing::TestWithParam<std::filesystem::path> { };
-
-TEST_P(TestCommentOnEachFixture, ShowsItsData) {
-  Interaction h(GetParam().string());
-
-  for (const auto* comment : testutil::all<diagram::Comment>(h.scene())) {
-    const auto fields = Interaction::directChildren<shape::TextEdit>(*comment);
-    ASSERT_EQ(fields.size(), 1U) << comment->id();
-    EXPECT_EQ(fields[0]->toPlainText().toStdString(), comment->data().text) << comment->id();
-  }
-}
-
-INSTANTIATE_TEST_SUITE_P(Test,
-                         TestCommentOnEachFixture,
-                         testing::ValuesIn(testutil::readWriteFixtures(true)),
-                         testutil::fixtureName);

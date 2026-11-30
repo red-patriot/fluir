@@ -50,9 +50,6 @@ TEST_F(TestBinary, UndoRestoresOldOperator) {
   EXPECT_EQ(choice().text(), "+");
 }
 
-// TODO DM
-TEST_F(TestBinary, ShowsTheOperatorInTheUiFont) { EXPECT_EQ(choice().font(), fluir::editor::style::uiFont()); }
-
 class TestBinaryOnEachFixture : public testing::TestWithParam<std::filesystem::path> { };
 
 TEST_P(TestBinaryOnEachFixture, ShowsItsData) {

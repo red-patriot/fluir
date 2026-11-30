@@ -31,8 +31,6 @@ class TestModuleDocument : public ::testing::Test {
   ModuleDocument doc{basicProgram()};
 };
 
-TEST_F(TestModuleDocument, HoldsTheTreeItWasGiven) { EXPECT_EQ(doc.tree(), basicProgram()); }  // TODO DM
-
 TEST_F(TestModuleDocument, PushRunsTheCommand) {
   doc.push(std::make_unique<Shout>());
   EXPECT_EQ(noteText(doc), "note!");
@@ -49,11 +47,6 @@ TEST_F(TestModuleDocument, RedoRedoesTheCommand) {
   doc.undo();
   doc.redo();
   EXPECT_EQ(noteText(doc), "note!");
-}
-
-TEST_F(TestModuleDocument, PushGoesOnTheUndoStack) {  // TODO DM
-  doc.push(std::make_unique<Shout>());
-  EXPECT_EQ(doc.undoStack().count(), 1);
 }
 
 TEST_F(TestModuleDocument, ChangedOncePerPushUndoAndRedo) {

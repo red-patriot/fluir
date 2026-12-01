@@ -1,0 +1,15 @@
+1:
+    FunctionDecl(main)
+    at(x0, y0, z0, w52, h74)
+    body
+        2:
+            Constant
+            at(x12, y16, z1, w33, h23)
+            STR "This string has
+some newlines
+in it."
+        3:
+            Constant
+            at(x12, y41, z1, w33, h22)
+            STR "This has\nnewlines and\ttabs written\nas escape characters.\n"
+    conduits

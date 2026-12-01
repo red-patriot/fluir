@@ -24,7 +24,7 @@ namespace fluir::editor::diagram {
     arrange();
   }
 
-  std::variant<shape::Toggle*, shape::LineEdit*> Constant::addField() {
+  std::variant<shape::Toggle*, shape::LineEdit*, shape::TextEdit*> Constant::addField() {
     const auto set = [this](std::string value) {
       ModuleScene::of(*this).execute(std::make_unique<SetConstantValue>(fullIdOf(*this), std::move(value)));
     };
@@ -35,9 +35,17 @@ namespace fluir::editor::diagram {
                                ctx_,
                                *this);
     }
+    if (data_.typeTag == pt::Constant::STR) {
+      return new shape::TextEdit({.get = [this] { return data_.value; },
+                                  .set = set,
+                                  .accepts = [this](const std::string& text) { return isValid(data_.typeTag, text); },
+                                  .onClick = [this] { selectAlone(); }},
+                                 FieldLook::Text,
+                                 ctx_,
+                                 *this);
+    }
     return new shape::LineEdit({.get = [this] { return data_.value; },
                                 .set = set,
-                                // TODO: Handle string that isn't the right format
                                 .accepts = [this](const std::string& text) { return isValid(data_.typeTag, text); },
                                 .display = [this] { return renderLiteral(data_); },
                                 .onClick = [this] { selectAlone(); }},

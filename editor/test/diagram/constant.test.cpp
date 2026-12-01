@@ -12,6 +12,7 @@
 #include "editor/core/scope_path.hpp"
 #include "editor/diagram/function.hpp"
 #include "editor/diagram/shape/line_edit.hpp"
+#include "editor/diagram/shape/text_edit.hpp"
 #include "editor/diagram/shape/toggle.hpp"
 #include "editor/document/tree_path.hpp"
 #include "interaction.hpp"
@@ -60,6 +61,20 @@ TEST_F(TestConstant, TogglesBool) {
   EXPECT_EQ(constant(3).data().value, "true");
   EXPECT_TRUE(toggle().value());
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&constant(3)});
+}
+
+TEST_F(TestConstant, CanHandleMultilineStr) {
+  auto& strConst = constant(9);
+  auto& strField = *Interaction::directChildren<shape::TextEdit>(strConst).at(0);
+  h.typeInto(strField, "Hi!");
+  h.key(Qt::Key_Return, Qt::ShiftModifier);
+  QTest::keyClicks(&h.view(), "Some more stuff here");  // Do this to not select/overwrite the existing text
+  h.key(Qt::Key_Return);
+
+  EXPECT_EQ(h.stack().count(), 1);
+  EXPECT_EQ(stored({1, 9}), "Hi!\nSome more stuff here");
+  flushQueued();
+  EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&strConst});
 }
 
 TEST_F(TestConstant, CommitsInsideBranch) {

@@ -37,6 +37,9 @@
         </then>
         <else/>
       </conditional>
+      <constant id="9" x="40" y="50" z="0" w="8" h="15">
+        <str>some text here!</str>
+      </constant>
     </body>
   </function>
 </fluir>

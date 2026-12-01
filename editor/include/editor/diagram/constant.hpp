@@ -7,6 +7,7 @@
 #include "editor/core/editor_context.hpp"
 #include "editor/diagram/node.hpp"
 #include "editor/diagram/shape/line_edit.hpp"
+#include "editor/diagram/shape/text_edit.hpp"
 #include "editor/diagram/shape/toggle.hpp"
 #include "editor/diagram/terminal.hpp"
 
@@ -26,13 +27,15 @@ namespace fluir::editor::diagram {
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
    private:
+    using ValueField = std::variant<shape::Toggle*, shape::LineEdit*, shape::TextEdit*>;
+
     void storeLocation(const FlowGraphLocation& location) override { data_.location = location; }
     void arrange() override;
-    std::variant<shape::Toggle*, shape::LineEdit*> addField();
+    ValueField addField();
 
     pt::Constant data_;
     Terminals terminals_;
-    std::variant<shape::Toggle*, shape::LineEdit*> field_; /**< Toggle for BOOL, text otherwise */
+    ValueField field_; /**< Shows and edits the current value. */
   };
 }  // namespace fluir::editor::diagram
 

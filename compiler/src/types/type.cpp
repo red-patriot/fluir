@@ -57,6 +57,10 @@ namespace fluir::types {
     static Scalar bool_{Scalar{"BOOL", Scalar::BOOL, 1}};
     return bool_;
   }
+  const Scalar& STR() {
+    static Scalar str_{Scalar{"STR", Scalar::STR, 1}};
+    return str_;
+  }
   const Scalar& MAGIC_ANY_TYPE() {
     static Scalar magicAnyType{Scalar{"__MAGIC_ANY_TYPE__", Scalar::MAGIC, 0}};
     return magicAnyType;

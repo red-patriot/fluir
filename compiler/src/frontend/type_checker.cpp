@@ -241,6 +241,12 @@ namespace fluir {
         case 8:  // U64
           constant->setType(&types::U64());
           break;
+        case 9:  // BOOL
+          constant->setType(&types::BOOL());
+          break;
+        case 10:  // STR
+          constant->setType(&types::STR());
+          break;
         default:
           diagnostic::emitInternalError("Entered an impossible case");
           break;

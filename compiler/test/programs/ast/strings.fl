@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<fluir>
+  <header>
+    <version>
+      <major>0</major>
+      <minor>0</minor>
+      <patch>0</patch>
+    </version>
+  </header>
+  <function name="main" id="1" x="0" y="0" z="0" w="36" h="38">
+    <body>
+      <constant id="1" x="10" y="12" z="1" w="15" h="15">
+        <str>Hello World!</str>
+      </constant>
+      <constant id="2" x="12" y="16" z="1" w="33" h="23">
+        <str>This string has
+some newlines
+in it.</str>
+      </constant>
+    </body>
+  </function>
+</fluir>

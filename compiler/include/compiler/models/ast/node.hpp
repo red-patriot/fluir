@@ -150,6 +150,7 @@ namespace fluir::ast {
     [[nodiscard]] const literals_types::U32& u32() const { return std::get<literals_types::U32>(value_); }
     [[nodiscard]] const literals_types::U64& u64() const { return std::get<literals_types::U64>(value_); }
     [[nodiscard]] const literals_types::BOOL& boolean() const { return std::get<literals_types::BOOL>(value_); }
+    [[nodiscard]] const literals_types::STR& str() const { return std::get<literals_types::STR>(value_); }
 
    private:
     literals_types::Literal value_;

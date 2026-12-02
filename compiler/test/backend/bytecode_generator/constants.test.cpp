@@ -134,3 +134,23 @@ TEST_F(TestBytecodeGenerator, EmitsQPushForLotsOfConstants) {
   EXPECT_BC_VALUES_EQ(expectedConstants, writer.constants);
   EXPECT_CHUNK_EQ(expectedChunk, writer.chunks.back());
 }
+
+TEST_F(TestBytecodeGenerator, GeneratesStrConstants) {
+  fluir::be::ConstantsArray expectedConstants{"Hello There!"};
+  fc::Chunk expectedChunk{.name = "strs",
+                          .code = {
+                            fc::RESERVE,
+                            0x0,
+                            fc::Instruction::PUSH,
+                            0x00,
+                            fc::Instruction::POP,
+                            fc::Instruction::RETURN,
+                          }};
+
+  auto writer = generate(program(function(3, "strs", constant(STR{"Hello There!"}, {3, 1}))));
+
+  EXPECT_BC_HEADER_EQ(expectedHeader(), writer.header);
+  ASSERT_EQ(1, writer.chunks.size());
+  EXPECT_BC_VALUES_EQ(expectedConstants, writer.constants);
+  EXPECT_CHUNK_EQ(expectedChunk, writer.chunks.front());
+}

@@ -75,8 +75,6 @@ namespace fluir::editor::draw {
 
   std::optional<ResizeAxes> resizePart(const Ports&) { return ResizeAxes::XY; }
 
-  std::vector<FieldLabel> labels(const Ports&, const Rect&, const EditorContext::Layout&) { return {}; }
-
   Rect branchArrowRect(const Rect& header, const EditorContext::Layout& layout) {
     const double side = BRANCH_ARROW_UNITS * layout.unitPx;
     const Rect tag = splitLabel(header, THEN_TAG, layout).tag;

@@ -12,31 +12,44 @@ set(FLUIR_EDITOR_APP_TEST_SOURCES
 )
 
 set(FLUIR_EDITOR_COMMANDS_TEST_SOURCES
-    commands/add_node.test.cpp commands/delete_commands.test.cpp
     commands/port_commands.test.cpp commands/signature_commands.test.cpp
-    commands/removed_element.test.cpp
+    commands/scalar_commands.test.cpp commands/set_location.test.cpp
+    commands/element_commands.test.cpp commands/conduit_commands.test.cpp
+    commands/signature_field_commands.test.cpp
 )
 
 set(FLUIR_EDITOR_DIAGRAM_TEST_SOURCES
+    diagram/add.test.cpp
+    diagram/binary.test.cpp
     diagram/branch_arrow.test.cpp
     diagram/build.test.cpp
-    diagram/field_view.test.cpp
+    diagram/call.test.cpp
+    diagram/comment.test.cpp
+    diagram/constant.test.cpp
     diagram/completion.test.cpp
     diagram/conduit_drag.test.cpp
     diagram/context_menu.test.cpp
     diagram/delete.test.cpp
-    diagram/edits.test.cpp
-    diagram/export.test.cpp
-    diagram/field_text.test.cpp
-    diagram/fields.test.cpp
-    diagram/ids.test.cpp
+    diagram/function.test.cpp
     diagram/move_grip.test.cpp
     diagram/port_drag.test.cpp
     diagram/resize_grip.test.cpp
     diagram/scope.test.cpp
     diagram/selection.test.cpp
     diagram/selection_outline.test.cpp
-    diagram/toggle.test.cpp
+    diagram/shape/choice.test.cpp
+    diagram/shape/line_edit.test.cpp
+    diagram/shape/text_edit.test.cpp
+    diagram/shape/toggle.test.cpp
+    diagram/show.test.cpp
+    diagram/sync.test.cpp
+    diagram/unary.test.cpp
+)
+
+set(FLUIR_EDITOR_DOCUMENT_TEST_SOURCES
+    document/ids.test.cpp
+    document/module_document.test.cpp
+    document/tree_path.test.cpp
 )
 
 set(FLUIR_EDITOR_SCENE_TEST_SOURCES scene/completion_popup.test.cpp
@@ -68,10 +81,12 @@ target_sources(
             ${FLUIR_EDITOR_COMMANDS_TEST_SOURCES}
             ${FLUIR_EDITOR_CORE_TEST_SOURCES}
             ${FLUIR_EDITOR_DIAGRAM_TEST_SOURCES}
+            ${FLUIR_EDITOR_DOCUMENT_TEST_SOURCES}
             ${FLUIR_EDITOR_SCENE_TEST_SOURCES}
             ${FLUIR_EDITOR_VIEW_TEST_SOURCES}
             main.cpp
             qt_platform.test.cpp
+            scene_tree.cpp
 )
 
 target_include_directories(

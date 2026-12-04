@@ -1,8 +1,10 @@
 #include <QPoint>
 #include <stdexcept>
+#include <variant>
 
 #include <gtest/gtest.h>
 
+#include "compiler/frontend/parse_tree/parse_tree.hpp"
 #include "compiler/models/location.hpp"
 #include "editor/diagram/conditional.hpp"
 #include "editor/diagram/conduit.hpp"
@@ -42,7 +44,7 @@ namespace {
 
 }  // namespace
 
-TEST(PortDrag, ADragSlidesThePortLiveInWholeUnitsAndIgnoresX) {
+TEST(TestPortDrag, DragSlidesPortVerticallyInWholeUnits) {
   Harness h;
   const int start = h.y(kInput);
   const FlowGraphLocation location = h.conditional().location();
@@ -59,7 +61,7 @@ TEST(PortDrag, ADragSlidesThePortLiveInWholeUnitsAndIgnoresX) {
   h.release(h.by(from, 10, 2, QPoint(0, 1)));
 }
 
-TEST(PortDrag, OnlyThePressedPortMoves) {
+TEST(TestPortDrag, OnlyPressedPortMoves) {
   Harness h;
   const draw::Ports before = h.conditional().ports();
   const QPoint from = h.grab(kInput);
@@ -71,7 +73,7 @@ TEST(PortDrag, OnlyThePressedPortMoves) {
   EXPECT_EQ(h.conditional().ports(), expected);
 }
 
-TEST(PortDrag, ThePortStopsAtItsLimits) {
+TEST(TestPortDrag, PortStopsAtLimits) {
   Harness h;
   const auto limits = draw::portYLimits(h.conditional().location().height, h.ctx().layout);
   const QPoint from = h.grab(kInput);
@@ -84,26 +86,38 @@ TEST(PortDrag, ThePortStopsAtItsLimits) {
   h.release(h.by(from, 0, 1000));
 }
 
-TEST(PortDrag, ReleasePushesOneUndoableCommandForTheWholeGesture) {
+TEST(TestPortDrag, ReleasePushesOneCommand) {
   Harness h;
-  const fluir::pt::ParseTree before = h.tree();
+  const fluir::pt::ParseTree before = h.doc().tree();
+  const int start = h.y(kInput);
+  fluir::pt::ParseTree expected = before;
+  auto& function = std::get<fluir::pt::FunctionDecl>(expected.declarations.at(1));
+  std::get<fluir::pt::Conditional>(function.body.nodes.at(2)).inputs.front().y = start + 3;
   const QPoint from = h.grab(kInput);
 
   h.press(from);
   h.moveTo(h.by(from, 0, 1));
   h.moveTo(h.by(from, 0, 3));
   h.release(h.by(from, 0, 3));
-  const fluir::pt::ParseTree after = h.tree();
+  testutil::flushQueued();
 
   ASSERT_EQ(h.stack().count(), 1);
-  EXPECT_NE(after, before);
+  EXPECT_EQ(h.doc().tree(), expected);
+  EXPECT_EQ(h.y(kInput), start + 3);
+
   h.stack().undo();
-  EXPECT_EQ(h.tree(), before);
+  EXPECT_EQ(h.doc().tree(), before);
+  EXPECT_EQ(h.y(kInput), start + 3) << "the item follows the doc only on sync";
+  testutil::flushQueued();
+  EXPECT_EQ(h.y(kInput), start);
+  EXPECT_DOUBLE_EQ(h.port(kInput).sceneBoundingRect().top(),
+                   h.conditional().sceneBoundingRect().top() + start * h.unit());
+
   h.stack().redo();
-  EXPECT_EQ(h.tree(), after);
+  EXPECT_EQ(h.doc().tree(), expected);
 }
 
-TEST(PortDrag, AGestureThatEndsWhereItStartedPushesNothing) {
+TEST(TestPortDrag, NoOpGesturePushesNothing) {
   Harness h;
   const int start = h.y(kInput);
   const QPoint from = h.grab(kInput);
@@ -117,7 +131,7 @@ TEST(PortDrag, AGestureThatEndsWhereItStartedPushesNothing) {
   EXPECT_EQ(h.stack().count(), 0);
 }
 
-TEST(PortDrag, EscapeRestoresThePort) {
+TEST(TestPortDrag, EscapeRestoresPort) {
   Harness h;
   const fluir::pt::ParseTree before = h.tree();
   const QPoint from = h.grab(kInput);
@@ -132,7 +146,7 @@ TEST(PortDrag, EscapeRestoresThePort) {
   EXPECT_EQ(h.stack().count(), 0);
 }
 
-TEST(PortDrag, AnOutputPortSlidesAlongTheRightWall) {
+TEST(TestPortDrag, OutputPortSlidesAlongRightWall) {
   Harness h;
   const int start = h.y(kOutput);
   const QPoint from = h.grab(kOutput);
@@ -143,7 +157,7 @@ TEST(PortDrag, AnOutputPortSlidesAlongTheRightWall) {
   EXPECT_DOUBLE_EQ(h.port(kOutput).sceneBoundingRect().center().x(), h.conditional().sceneBoundingRect().right());
 }
 
-TEST(PortDrag, ConduitsFollowAMovedPort) {
+TEST(TestPortDrag, ConduitsFollowMovedPort) {
   Harness h;
   const QPoint input = h.grab(kInput);
   h.drag(input, h.by(input, 0, 4));

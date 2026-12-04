@@ -59,9 +59,6 @@ namespace fluir::editor::draw {
   /** The grip that resizes the node, if any. */
   std::optional<ResizeAxes> resizePart(const Ports& node);
 
-  /** None: a conditional has no editable text. */
-  std::vector<FieldLabel> labels(const Ports& node, const Rect& world, const EditorContext::Layout& layout);
-
 }  // namespace fluir::editor::draw
 
 #endif

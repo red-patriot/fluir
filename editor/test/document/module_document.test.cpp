@@ -1,0 +1,60 @@
+#include "editor/document/module_document.hpp"
+
+#include <memory>
+#include <QSignalSpy>
+#include <utility>
+
+#include <gtest/gtest.h>
+
+#include "document/programs.hpp"
+#include "editor/document/tree_path.hpp"
+
+namespace pt = fluir::pt;
+using fluir::editor::DocCommand;
+using fluir::editor::elementAt;
+using fluir::editor::ModuleDocument;
+using fluir::editor::test::basicProgram;
+
+namespace {
+  /** Appends "!" to comment {2,20}. */
+  class Shout : public DocCommand {
+   public:
+    void execute(pt::ParseTree& tree) override { elementAt<pt::Comment>(tree, {2, 20})->text += "!"; }
+    void undo(pt::ParseTree& tree) override { elementAt<pt::Comment>(tree, {2, 20})->text.pop_back(); }
+  };
+
+  std::string noteText(const ModuleDocument& doc) { return elementAt<pt::Comment>(doc.tree(), {2, 20})->text; }
+}  // namespace
+
+class TestModuleDocument : public ::testing::Test {
+ public:
+  ModuleDocument doc{basicProgram()};
+};
+
+TEST_F(TestModuleDocument, PushRunsTheCommand) {
+  doc.push(std::make_unique<Shout>());
+  EXPECT_EQ(noteText(doc), "note!");
+}
+
+TEST_F(TestModuleDocument, UndoUndoesTheTopCommand) {
+  doc.push(std::make_unique<Shout>());
+  doc.undo();
+  EXPECT_EQ(doc.tree(), basicProgram());
+}
+
+TEST_F(TestModuleDocument, RedoRedoesTheCommand) {
+  doc.push(std::make_unique<Shout>());
+  doc.undo();
+  doc.redo();
+  EXPECT_EQ(noteText(doc), "note!");
+}
+
+TEST_F(TestModuleDocument, EmitsChangedOncePerStackStep) {
+  QSignalSpy spy(&doc, &ModuleDocument::changed);
+  doc.push(std::make_unique<Shout>());
+  EXPECT_EQ(spy.count(), 1);
+  doc.undo();
+  EXPECT_EQ(spy.count(), 2);
+  doc.redo();
+  EXPECT_EQ(spy.count(), 3);
+}

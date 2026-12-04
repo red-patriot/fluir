@@ -38,9 +38,9 @@ namespace {
 
   struct Built {
     fluir::editor::EditorContext ctx;
-    QUndoStack stack;
+    fluir::editor::ModuleDocument doc{fluir::pt::ParseTree{}};
     fluir::editor::Intelligence intelligence;
-    fluir::editor::ModuleScene scene{ctx, stack, intelligence};
+    fluir::editor::ModuleScene scene{ctx, doc, intelligence};
     bool ok = false;
   };
 
@@ -77,16 +77,16 @@ static_assert(std::derived_from<diagram::Comment, diagram::FluirNode>);
 static_assert(std::derived_from<diagram::Conditional, diagram::FluirNode>);
 static_assert(std::derived_from<diagram::Function, diagram::FluirNode>);
 
-class BuildEachFixture : public testing::TestWithParam<fs::path> { };
+class TestBuildOnEachFixture : public testing::TestWithParam<fs::path> { };
 
 INSTANTIATE_TEST_SUITE_P(Fixtures,
-                         BuildEachFixture,
+                         TestBuildOnEachFixture,
                          testing::ValuesIn(testutil::readWriteFixtures(true)),
                          testutil::fixtureName);
 
-TEST_P(BuildEachFixture, Builds) { EXPECT_TRUE(build(GetParam())->ok); }
+TEST_P(TestBuildOnEachFixture, Succeeds) { EXPECT_TRUE(build(GetParam())->ok); }
 
-TEST_P(BuildEachFixture, NodesSitInsideTheirScope) {
+TEST_P(TestBuildOnEachFixture, NodesSitInsideScope) {
   const auto built = build(GetParam());
   ASSERT_TRUE(built->ok);
 
@@ -99,7 +99,7 @@ TEST_P(BuildEachFixture, NodesSitInsideTheirScope) {
   }
 }
 
-TEST_P(BuildEachFixture, InputsSitOnTheLeftWallAndOutputsOnTheRight) {
+TEST_P(TestBuildOnEachFixture, InputsSitLeftAndOutputsRight) {
   const auto built = build(GetParam());
   ASSERT_TRUE(built->ok);
 
@@ -113,7 +113,7 @@ TEST_P(BuildEachFixture, InputsSitOnTheLeftWallAndOutputsOnTheRight) {
   }
 }
 
-TEST_P(BuildEachFixture, ConduitsRunFromTheirSourceToEachSink) {
+TEST_P(TestBuildOnEachFixture, ConduitsRunFromSourceToEachSink) {
   const auto built = build(GetParam());
   ASSERT_TRUE(built->ok);
 
@@ -129,7 +129,7 @@ TEST_P(BuildEachFixture, ConduitsRunFromTheirSourceToEachSink) {
   }
 }
 
-TEST_P(BuildEachFixture, EveryNodeHasOneMoveGrip) {
+TEST_P(TestBuildOnEachFixture, EveryNodeHasOneMoveGrip) {
   const auto built = build(GetParam());
   ASSERT_TRUE(built->ok);
 
@@ -142,7 +142,7 @@ TEST_P(BuildEachFixture, EveryNodeHasOneMoveGrip) {
   }
 }
 
-TEST_P(BuildEachFixture, GripsShowWithTheirNode) {
+TEST_P(TestBuildOnEachFixture, GripsShowWithNode) {
   const auto built = build(GetParam());
   ASSERT_TRUE(built->ok);
 
@@ -151,7 +151,7 @@ TEST_P(BuildEachFixture, GripsShowWithTheirNode) {
   }
 }
 
-TEST_P(BuildEachFixture, ABranchFillsItsConditionalBelowTheHeader) {
+TEST_P(TestBuildOnEachFixture, BranchFillsConditionalBelowHeader) {
   const auto built = build(GetParam());
   ASSERT_TRUE(built->ok);
 
@@ -165,7 +165,7 @@ TEST_P(BuildEachFixture, ABranchFillsItsConditionalBelowTheHeader) {
   }
 }
 
-TEST_P(BuildEachFixture, OnlyTheThenBranchShows) {
+TEST_P(TestBuildOnEachFixture, OnlyThenBranchShows) {
   const auto built = build(GetParam());
   ASSERT_TRUE(built->ok);
 
@@ -175,7 +175,7 @@ TEST_P(BuildEachFixture, OnlyTheThenBranchShows) {
   }
 }
 
-TEST(Build, TheHiddenBranchStillHoldsItsNodes) {
+TEST(TestBuild, HiddenBranchKeepsNodes) {
   // conditional_with_body.fl: the else branch holds three nodes and two conduits.
   const auto built = build(fs::path(TEST_FOLDER) / "read/conditional_with_body.fl");
   ASSERT_TRUE(built->ok);
@@ -194,13 +194,11 @@ TEST(Build, TheHiddenBranchStillHoldsItsNodes) {
   EXPECT_EQ(conduits, 2);
 }
 
-class BuildFails : public testing::TestWithParam<fs::path> { };
+class TestBuildOnEachInvalidFixture : public testing::TestWithParam<fs::path> { };
 
-INSTANTIATE_TEST_SUITE_P(Fixtures,
-                         BuildFails,
+TEST_P(TestBuildOnEachInvalidFixture, Test) { EXPECT_FALSE(build(GetParam())->ok); }
+
+INSTANTIATE_TEST_SUITE_P(Test,
+                         TestBuildOnEachInvalidFixture,
                          testing::ValuesIn(testutil::fixturesIn("build_fails")),
                          testutil::fixtureName);
-
-// These parse, but describe no diagram: a conduit end that resolves to no terminal of the right side, or two
-// endpoints sharing an id in one scope.
-TEST_P(BuildFails, RejectsAnInvalidDiagram) { EXPECT_FALSE(build(GetParam())->ok); }

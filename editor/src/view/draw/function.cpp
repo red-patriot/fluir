@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <optional>
-#include <string>
 
 #include "editor/view/graph_geometry.hpp"
 
@@ -37,15 +36,6 @@ namespace fluir::editor::draw {
       return std::nullopt;
     }
 
-    // The type name of `fn`'s param or return with id `id` or nullptr.
-    const std::string* typeNameAt(const Signature& fn, fluir::ID id) {
-      if (fn.output && fn.output->ret && fn.output->ret->id == id) {
-        return &fn.output->ret->typeName;
-      }
-      const pt::FunctionParameter* param = paramOf(fn, id);
-      return param == nullptr ? nullptr : &param->typeName;
-    }
-
     Rect headerOf(const Rect& frame, const EditorContext::Layout& layout) {
       return {frame.x, frame.y, frame.w, layout.headerH()};
     }
@@ -76,25 +66,24 @@ namespace fluir::editor::draw {
 
   Limits<Vec2i> sizeLimits(const Signature&) { return SIZE_LIMITS; }
 
-  std::vector<FieldLabel> labels(const Signature&, const Rect& frame, const EditorContext::Layout& layout) {
-    return {{{Field::Kind::Name}, splitLabel(headerOf(frame, layout), FN_TAG, layout).text}};
+  Rect nameRect(const Signature&, const Rect& frame, const EditorContext::Layout& layout) {
+    return splitLabel(headerOf(frame, layout), FN_TAG, layout).text;
   }
 
-  std::vector<FieldLabel> labels(const Signature& fn,
-                                 fluir::ID id,
-                                 const Rect& rect,
-                                 const EditorContext::Layout& layout) {
-    const std::string* typeName = typeNameAt(fn, id);
-    if (typeName == nullptr) {
+  ParamLabels paramLabels(const Signature& fn, fluir::ID id, const Rect& rect, const EditorContext::Layout& layout) {
+    const pt::FunctionParameter* param = paramOf(fn, id);
+    if (param == nullptr) {
       return {};
     }
-    const SplitLabel split = splitLabel(rect, *typeName, layout);
-    const std::optional<int> position = positionOf(fn, id);
-    if (!position) {
-      return {{{Field::Kind::ReturnType}, split.tag, FieldLook::Tag}};
+    const SplitLabel split = splitLabel(rect, param->typeName, layout);
+    return {.type = split.tag, .name = split.text};
+  }
+
+  Rect returnTypeRect(const Signature& fn, fluir::ID id, const Rect& rect, const EditorContext::Layout& layout) {
+    if (!fn.output || !fn.output->ret || fn.output->ret->id != id) {
+      return {};
     }
-    return {{{Field::Kind::ParamType, *position}, split.tag, FieldLook::Tag},
-            {{Field::Kind::ParamName, *position}, split.text}};
+    return splitLabel(rect, fn.output->ret->typeName, layout).tag;
   }
 
 }  // namespace fluir::editor::draw

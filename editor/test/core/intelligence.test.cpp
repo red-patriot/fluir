@@ -18,7 +18,6 @@
 // Intelligence offers tree prototypes: what may go at the top level, and what may go inside a body of a given tree.
 
 namespace {
-
   namespace pt = fluir::pt;
   using fluir::editor::Completion;
 
@@ -89,10 +88,9 @@ namespace {
     ADD_FAILURE() << "no call to " << target;
     return {};
   }
-
 }  // namespace
 
-TEST(Intelligence, TheTopLevelOffersAnEmptyFunctionAndAComment) {
+TEST(TestIntelligence, TopLevelOffersFunctionAndComment) {
   const auto completions = kIntelligence.topLevelCompletions({});
 
   const auto functions = prototypesOf<pt::FunctionDecl>(completions);
@@ -106,7 +104,7 @@ TEST(Intelligence, TheTopLevelOffersAnEmptyFunctionAndAComment) {
   expectDistinctLabels(completions);
 }
 
-TEST(Intelligence, ABodyOffersEveryOperator) {
+TEST(TestIntelligence, BodyOffersEveryOperator) {
   const auto completions = bodyOf();
 
   std::vector<std::string> binary;
@@ -122,7 +120,7 @@ TEST(Intelligence, ABodyOffersEveryOperator) {
   EXPECT_EQ(unary, fluir::editor::unaryOperators());
 }
 
-TEST(Intelligence, ABodyOffersAConstantOfEachLiteralType) {
+TEST(TestIntelligence, BodyOffersConstantOfEachType) {
   std::set<std::pair<pt::Constant::Type, std::string>> expectedTypes{
     {pt::Constant::F64, "0.0"},
     {pt::Constant::I8, "0"},
@@ -135,6 +133,7 @@ TEST(Intelligence, ABodyOffersAConstantOfEachLiteralType) {
     {pt::Constant::U64, "0"},
     {pt::Constant::BOOL, "true"},
     {pt::Constant::BOOL, "false"},
+    {pt::Constant::STR, ""},
   };
   const auto actuals = prototypesOf<pt::Constant>(bodyOf());
 
@@ -146,7 +145,7 @@ TEST(Intelligence, ABodyOffersAConstantOfEachLiteralType) {
   }
 }
 
-TEST(Intelligence, ABodyOffersACommentAndAnEmptyConditional) {
+TEST(TestIntelligence, BodyOffersCommentAndConditional) {
   const auto completions = bodyOf();
 
   EXPECT_EQ(prototypesOf<pt::Comment>(completions).size(), 1U);
@@ -158,7 +157,7 @@ TEST(Intelligence, ABodyOffersACommentAndAnEmptyConditional) {
   EXPECT_EQ(*conditionals.front().elseScope, pt::Block{});
 }
 
-TEST(Intelligence, ABodyOffersACallToEachFunctionMatchingItsSignature) {
+TEST(TestIntelligence, BodyOffersCallMatchingEachSignature) {
   pt::ParseTree tree;
   tree.declarations.emplace(
     1,
@@ -176,14 +175,14 @@ TEST(Intelligence, ABodyOffersACallToEachFunctionMatchingItsSignature) {
   expectDistinctLabels(completions);
 }
 
-TEST(Intelligence, ABodyOffersPrint) {
+TEST(TestIntelligence, BodyOffersPrint) {
   const pt::Call print = callTo(bodyOf(), "print");
 
   EXPECT_EQ(print.arguments.size(), 1U);
   EXPECT_FALSE(print._return);
 }
 
-TEST(Intelligence, EachBranchOffersWhatABodyOffers) {
+TEST(TestIntelligence, BranchOffersSameAsBody) {
   const pt::ParseTree tree = treeWithBody();
   const auto labels = [](const std::vector<Completion<pt::Node>>& completions) {
     std::vector<std::string> out;
@@ -198,7 +197,7 @@ TEST(Intelligence, EachBranchOffersWhatABodyOffers) {
   EXPECT_EQ(labels(kIntelligence.completionsAt(tree, {1, 2, fluir::editor::ELSE_BRANCH_ID})), labels(bodyOf(tree)));
 }
 
-TEST(Intelligence, AScopeThatNamesNoBodyOffersNothing) {
+TEST(TestIntelligence, NonBodyScopeOffersNothing) {
   const pt::ParseTree tree = treeWithBody();
 
   EXPECT_TRUE(kIntelligence.completionsAt(tree, {}).empty());

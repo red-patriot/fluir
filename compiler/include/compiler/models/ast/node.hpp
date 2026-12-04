@@ -135,6 +135,7 @@ namespace fluir::ast {
 
     Constant(literals_types::Literal value, FullID id, const FlowGraphLocation& location) :
       Node(NodeKind::Constant, std::move(id), location), value_(value) {
+      // TODO: Remove the necessity to do this
       setType(determineType(value_));
     }
 
@@ -149,6 +150,7 @@ namespace fluir::ast {
     [[nodiscard]] const literals_types::U32& u32() const { return std::get<literals_types::U32>(value_); }
     [[nodiscard]] const literals_types::U64& u64() const { return std::get<literals_types::U64>(value_); }
     [[nodiscard]] const literals_types::BOOL& boolean() const { return std::get<literals_types::BOOL>(value_); }
+    [[nodiscard]] const literals_types::STR& str() const { return std::get<literals_types::STR>(value_); }
 
    private:
     literals_types::Literal value_;
@@ -175,6 +177,8 @@ namespace fluir::ast {
           return &types::U64();
         case 9:
           return &types::BOOL();
+        case 10:
+          return &types::STR();
         default:
           return nullptr;
       }

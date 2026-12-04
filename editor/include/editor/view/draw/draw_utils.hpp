@@ -6,7 +6,6 @@
 #include <vector>
 
 #include "editor/core/editor_context.hpp"
-#include "editor/core/field.hpp"
 #include "editor/core/geometry.hpp"
 
 namespace fluir::editor {
@@ -23,13 +22,6 @@ namespace fluir::editor {
   /** How a field's value is shown: as main text, or as a small tag like a type. */
   enum class FieldLook { Text, Tag };
 
-  /** Where `field`'s value draws and edits, in world space, and how it looks. */
-  struct FieldLabel {
-    Field field;
-    Rect rect;
-    FieldLook look = FieldLook::Text;
-  };
-
   /** A label's small tag and main text regions in world space. */
   struct SplitLabel {
     Rect tag;
@@ -44,6 +36,12 @@ namespace fluir::editor {
 
   /** The XY resize grip in `frame`'s bottom-right corner, in the same space. */
   Rect resizeCorner(const Rect& frame, double unit);
+
+  /** The rect of text where all fields are a single row. */
+  Rect singleRowText(Rect box, std::string_view tag, const EditorContext::Layout& layout);
+
+  /** The rect of text where it is below a header row. */
+  Rect textBelowHeader(Rect box, const EditorContext::Layout& layout);
 
   SplitLabel splitLabel(Rect box, std::string_view tag, const EditorContext::Layout& layout);
 

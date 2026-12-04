@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<fluir>
+  <header>
+    <version>
+      <major>0</major>
+      <minor>1</minor>
+      <patch>3</patch>
+    </version>
+  </header>
+  <function name="main" id="1" x="0" y="0" z="0" w="52" h="74">
+    <body>
+      <constant id="2" x="12" y="16" z="1" w="33" h="23">
+        <str>This string has
+some newlines
+in it.</str>
+      </constant>
+      <constant id="3" x="12" y="41" z="1" w="33" h="22">
+        <str>This has\nnewlines and\ttabs written\nas escape characters.\n</str>
+      </constant>
+    </body>
+  </function>
+</fluir>

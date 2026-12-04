@@ -12,33 +12,25 @@
 #include <gtest/gtest.h>
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
-#include "editor/commands/add_node.hpp"
 #include "editor/core/intelligence.hpp"
 #include "editor/core/scope_path.hpp"
+#include "editor/diagram/add.hpp"
 #include "editor/diagram/conditional.hpp"
 #include "editor/diagram/function.hpp"
 #include "editor/scene/completion_popup.hpp"
 #include "interaction.hpp"
 
-// A right-click on empty canvas, a function body or a visible branch pops up what Intelligence offers there. Picking an
-// option pushes one AddNode at the clicked grid point, the same as pushing it directly, and selects nothing.
-// fan_out.fl: function 1 at (10, 10), 100 x 100. ported_conditional.fl: function 1 holds conditional 2.
+namespace diagram = fluir::editor::diagram;
+namespace pt = fluir::pt;
+using fluir::editor::Completion;
+using fluir::editor::Intelligence;
+using fluir::editor::Vec2i;
+using testutil::Interaction;
 
 namespace {
-
-  namespace diagram = fluir::editor::diagram;
-  namespace pt = fluir::pt;
-  using fluir::editor::AddNode;
-  using fluir::editor::Completion;
-  using fluir::editor::Intelligence;
-  using fluir::editor::Vec2i;
-  using testutil::Interaction;
-
-  // Clear of fan_out's nodes and conduits, and of ported_conditional's then branch contents.
-  constexpr Vec2i kInBody{60, 60};
-  constexpr Vec2i kInBranch{70, 60};
-  // Right of fan_out's function.
-  constexpr Vec2i kOnCanvas{150, 20};
+  constexpr Vec2i POS_IN_BODY{60, 60};
+  constexpr Vec2i POS_IN_BRANCH{70, 60};
+  constexpr Vec2i POS_ON_BG{150, 20};
 
   fluir::editor::CompletionPopup* completions() {
     return dynamic_cast<fluir::editor::CompletionPopup*>(QApplication::activePopupWidget());
@@ -99,29 +91,31 @@ namespace {
 
 }  // namespace
 
-TEST(Completion, AFunctionBodyOffersItsCompletions) {
+TEST(TestCompletion, FunctionBodyOffersCompletions) {
   Closer closer;
   Interaction h("interaction/fan_out.fl");
 
-  contextClickIn(h, *h.find<diagram::Function>(1).body(), kInBody);
+  contextClickIn(h, *h.find<diagram::Function>(1).body(), POS_IN_BODY);
 
   ASSERT_NE(completions(), nullptr);
   EXPECT_EQ(shown(), labelsOf(Intelligence{}.completionsAt(h.tree(), {1})));
 }
 
-TEST(Completion, PickingInABodyAddsAtTheClickPoint) {
+TEST(TestCompletion, PickInBodyAddsAtClickPoint) {
   Closer closer;
   pt::ParseTree expected;
   {
     Interaction twin("interaction/fan_out.fl");
     const pt::Node comment = prototypeOf(Intelligence{}.completionsAt(twin.tree(), {1}), "Comment");
-    twin.stack().push(new AddNode(*twin.find<diagram::Function>(1).body(), comment, kInBody));
+    diagram::addNode(*twin.find<diagram::Function>(1).body(), comment, POS_IN_BODY);
+    testutil::flushQueued();
     expected = twin.tree();
   }
   Interaction h("interaction/fan_out.fl");
 
-  contextClickIn(h, *h.find<diagram::Function>(1).body(), kInBody);
+  contextClickIn(h, *h.find<diagram::Function>(1).body(), POS_IN_BODY);
   pick("Comment");
+  testutil::flushQueued();
 
   EXPECT_EQ(h.tree(), expected);
   EXPECT_EQ(h.stack().count(), 1);
@@ -129,54 +123,88 @@ TEST(Completion, PickingInABodyAddsAtTheClickPoint) {
   EXPECT_EQ(completions(), nullptr);
 }
 
-TEST(Completion, PickingInAVisibleBranchAddsToThatBranch) {
+TEST(TestCompletion, PickInVisibleBranchAddsToIt) {
   Closer closer;
   const fluir::FullID then{1, 2, fluir::editor::THEN_BRANCH_ID};
   pt::ParseTree expected;
   {
     Interaction twin("interaction/ported_conditional.fl");
     const pt::Node comment = prototypeOf(Intelligence{}.completionsAt(twin.tree(), then), "Comment");
-    twin.stack().push(new AddNode(*twin.find<diagram::Conditional>(2).thenBranch(), comment, kInBranch));
+    diagram::addNode(*twin.find<diagram::Conditional>(2).thenBranch(), comment, POS_IN_BRANCH);
+    testutil::flushQueued();
     expected = twin.tree();
   }
   Interaction h("interaction/ported_conditional.fl");
   const diagram::Scope& branch = *h.find<diagram::Conditional>(2).thenBranch();
   ASSERT_TRUE(branch.isVisible());
 
-  contextClickIn(h, branch, kInBranch);
+  contextClickIn(h, branch, POS_IN_BRANCH);
   ASSERT_NE(completions(), nullptr);
   EXPECT_EQ(shown(), labelsOf(Intelligence{}.completionsAt(h.tree(), then)));
   pick("Comment");
+  testutil::flushQueued();
 
   EXPECT_EQ(h.tree(), expected);
 }
 
-TEST(Completion, PickingOnTheCanvasAddsAtTheTopLevel) {
+TEST(TestCompletion, PickOnCanvasAddsAtTopLevel) {
   Closer closer;
   pt::ParseTree expected;
   {
     Interaction twin("interaction/fan_out.fl");
     const pt::Declaration function = prototypeOf(Intelligence{}.topLevelCompletions(twin.tree()), "Function");
-    twin.stack().push(new AddNode(twin.scene(), function, kOnCanvas));
+    diagram::addDeclaration(twin.scene(), function, POS_ON_BG);
+    testutil::flushQueued();
     expected = twin.tree();
   }
   Interaction h("interaction/fan_out.fl");
 
-  contextClickOnCanvas(h, kOnCanvas);
+  contextClickOnCanvas(h, POS_ON_BG);
   ASSERT_NE(completions(), nullptr);
   EXPECT_EQ(shown(), labelsOf(Intelligence{}.topLevelCompletions(h.tree())));
   pick("Function");
+  testutil::flushQueued();
 
   EXPECT_EQ(h.tree(), expected);
   EXPECT_EQ(h.stack().count(), 1);
 }
 
-TEST(Completion, EscapeAddsNothing) {
+TEST(TestCompletion, AddsNodeInNodeBody) {
   Closer closer;
   Interaction h("interaction/fan_out.fl");
   const pt::ParseTree before = h.tree();
 
-  contextClickIn(h, *h.find<diagram::Function>(1).body(), kInBody);
+  contextClickIn(h, *h.find<diagram::Function>(1).body(), POS_IN_BODY);
+  pick("Comment");
+
+  const pt::ParseTree edited = h.doc().tree();
+  EXPECT_NE(edited, before);
+  EXPECT_EQ(h.tree(), before);
+  testutil::flushQueued();
+  EXPECT_EQ(h.tree(), edited);
+}
+
+TEST(TestCompletion, AddsNodeOutsideOtherNodes) {
+  Closer closer;
+  Interaction h("interaction/fan_out.fl");
+  const pt::ParseTree before = h.tree();
+
+  contextClickOnCanvas(h, POS_ON_BG);
+  pick("Function");
+
+  const pt::ParseTree edited = h.doc().tree();
+  EXPECT_NE(edited, before);
+  EXPECT_EQ(h.tree(), before);
+  testutil::flushQueued();
+  EXPECT_EQ(h.tree(), edited);
+}
+
+TEST(TestCompletion, EscapeAddsNothing) {
+  Closer closer;
+  Interaction h("interaction/fan_out.fl");
+  const pt::ParseTree before = h.tree();
+
+  contextClickIn(h, *h.find<diagram::Function>(1).body(), POS_IN_BODY);
   ASSERT_NE(completions(), nullptr);
   QTest::keyClick(completions()->findChild<QLineEdit*>(), Qt::Key_Escape);
 

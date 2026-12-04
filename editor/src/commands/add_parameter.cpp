@@ -1,33 +1,36 @@
 #include "editor/commands/add_parameter.hpp"
 
-#include <string>
+#include <algorithm>
+#include <stdexcept>
 #include <utility>
 
 #include <fmt/format.h>
 
-#include "editor/diagram/ids.hpp"
+#include "editor/document/tree_path.hpp"
 
 namespace fluir::editor {
 
-  AddParameter::AddParameter(diagram::Function& function) :
-    function_(function), hadInput_(function.signature().input.has_value()) {
-    const int position = hadInput_ ? static_cast<int>(function.signature().input->parameters.size()) : 0;
-    data_ = {.id = diagram::nextId(*function.body()), .name = fmt::format("param{}", position + 1), .typeName = "I32"};
-  }
+  AddParameter::AddParameter(fluir::ID fnId, pt::FunctionParameter data) : fnId_(fnId), data_(std::move(data)) { }
 
-  void AddParameter::redo() {
-    if (removed_) {
-      function_.restoreParameter(std::move(*removed_));
-      removed_.reset();
-    } else {
-      function_.addParameter(data_);
+  void AddParameter::execute(pt::ParseTree& tree) {
+    auto* function = elementAt<pt::FunctionDecl>(tree, {fnId_});
+    if (!function) {
+      return;
     }
+    if (!function->input) {
+      function->input.emplace();
+    }
+    auto& params = function->input->parameters;
+    if (std::ranges::contains(params, data_.id, &pt::FunctionParameter::id)) {
+      throw std::logic_error(fmt::format("AddParameter: id {} is already in use", data_.id));
+    }
+    params.push_back(data_);
   }
 
-  void AddParameter::undo() {
-    removed_ = function_.removeParameter(data_.id);
-    if (!hadInput_) {
-      function_.dropEmptyInput();
+  void AddParameter::undo(pt::ParseTree& tree) {
+    auto* function = elementAt<pt::FunctionDecl>(tree, {fnId_});
+    if (function && function->input) {
+      std::erase_if(function->input->parameters, [this](const auto& param) { return param.id == data_.id; });
     }
   }
 

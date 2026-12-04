@@ -506,6 +506,32 @@ OUT x0
   EXPECT_CHUNK_EQ(expected.chunks.at(0), actual.chunks.at(0));
 }
 
+TEST(TestInspectDecoder, ParsesStringConstantWithWhitespace) {
+  std::string source = R"(I0120030000000000000000
+CONSTANTS x02
+VSTR s0000000BHello there
+VSTR s0000001ASome
+String with
+returns!
+
+CHUNK main
+CODE x00
+IN x0
+OUT x0
+)";
+  const fluir::code::ByteCode expected{
+    .header = {.filetype = 'I', .major = 1, .minor = 32, .patch = 3, .entryOffset = 0},
+    .constants = {fluir::code::Value{fluir::createStaticString("Hello there")},
+                  fluir::code::Value{fluir::createStaticString("Some\nString with\nreturns!\n")}},
+    .chunks = {fluir::code::Chunk{.name = "main", .code = {}}}};
+
+  auto actual = fluir::InspectDecoder{}.decode(source);
+
+  EXPECT_BC_HEADER_EQ(expected.header, actual.header);
+  EXPECT_BC_VALUES_EQ(expected.constants, actual.constants);
+  EXPECT_CHUNK_EQ(expected.chunks.at(0), actual.chunks.at(0));
+}
+
 TEST(TestInspectDecoder, DecodesEqualityInstruction) {
   std::string source = R"(I07220A000000000000001A
 CONSTANTS x2

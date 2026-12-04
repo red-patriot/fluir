@@ -1,22 +1,29 @@
 #include "editor/diagram/function.hpp"
 
 #include <algorithm>
-#include <iterator>
-#include <QGraphicsScene>
+#include <memory>
 #include <QMenu>
 #include <QPainter>
 #include <string>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
+#include <fmt/format.h>
+
 #include "editor/commands/add_parameter.hpp"
 #include "editor/commands/add_return.hpp"
+#include "editor/commands/rename.hpp"
+#include "editor/commands/set_param_name.hpp"
+#include "editor/commands/set_param_type.hpp"
+#include "editor/commands/set_return_type.hpp"
 #include "editor/core/choices.hpp"
 #include "editor/core/identifier.hpp"
+#include "editor/diagram/conduit.hpp"
 #include "editor/diagram/context_menu.hpp"
 #include "editor/diagram/parameter.hpp"
 #include "editor/diagram/return.hpp"
+#include "editor/document/ids.hpp"
+#include "editor/document/tree_path.hpp"
 #include "editor/scene/item_style.hpp"
 #include "editor/scene/module_scene.hpp"
 #include "editor/view/graph_geometry.hpp"
@@ -31,26 +38,7 @@ namespace fluir::editor::diagram {
       return {0, 0, item.boundingRect().width(), item.boundingRect().height()};
     }
 
-    // Takes `part` out of its function and the scene, for its taker to own.
-    void takeOut(QGraphicsItem& part) {
-      QGraphicsScene* scene = part.scene();
-      part.setParentItem(nullptr);
-      if (scene) {
-        scene->removeItem(&part);
-      }
-    }
-
     bool hasReturn(const draw::Signature& signature) { return signature.output && signature.output->ret; }
-
-    // The parameter at position `index`, if any.
-    template <typename Signature>
-    auto* parameterAt(Signature& signature, int index) {
-      using Param = std::conditional_t<std::is_const_v<Signature>, const pt::FunctionParameter, pt::FunctionParameter>;
-      if (!signature.input || index < 0 || index >= static_cast<int>(signature.input->parameters.size())) {
-        return static_cast<Param*>(nullptr);
-      }
-      return &signature.input->parameters[static_cast<std::size_t>(index)];
-    }
 
   }  // namespace
 
@@ -59,188 +47,167 @@ namespace fluir::editor::diagram {
     id_(id),
     location_(location),
     signature_(std::move(signature)),
-    body_(new Scope(contentRect(frame(), ctx.layout.headerH()), this)) {
+    body_(new Scope(contentRect(frame(), ctx.layout.headerH()), this)),
+    name_(new shape::LineEdit(
+      {.get = [this] { return signature_.name; },
+       .set =
+         [this](std::string name) { ModuleScene::of(*this).execute(std::make_unique<Rename>(id_, std::move(name))); },
+       .accepts = [](const std::string& text) { return isValidIdentifier(text); },
+       .onClick = [this] { selectAlone(); }},
+      FieldLook::Text,
+      ctx_,
+      *this)) {
     if (signature_.input) {
       for (const pt::FunctionParameter& param : signature_.input->parameters) {
-        parameters_.push_back(new Parameter(signature_, param.id, frame(), ctx, this));
-        parameters_.back()->setZValue(SIGNATURE_Z);
+        parameters_.push_back(makeParameter(param.id));
       }
     }
-    if (signature_.output && signature_.output->ret) {
-      return_ = new Return(signature_, signature_.output->ret->id, frame(), ctx, this);
-      return_->setZValue(SIGNATURE_Z);
-    }
-    addFields(draw::labels(signature_, frame(), ctx.layout), *this);
-    for (Parameter* parameter : parameters_) {
-      addParameterFields(*parameter);
-    }
-    if (return_ != nullptr) {
-      addFields(draw::labels(signature_, return_->id(), localRect(*return_), ctx.layout), *return_);
+    if (hasReturn(signature_)) {
+      return_ = makeReturn(signature_.output->ret->id);
     }
     init(ResizeAxes::XY);
-  }
-
-  void Function::addParameter(pt::FunctionParameter data) {
-    if (!signature_.input) {
-      signature_.input.emplace();
-    }
-    signature_.input->parameters.push_back(data);
-    auto* parameter = new Parameter(signature_, data.id, frame(), ctx_, this);
-    parameter->setZValue(SIGNATURE_Z);
-    addParameterFields(*parameter);
-    parameters_.push_back(parameter);
     arrange();
   }
 
-  Function::RemovedParameter Function::removeParameter(fluir::ID id) {
-    std::vector<pt::FunctionParameter>& params = signature_.input->parameters;
-    const auto data = std::ranges::find(params, id, &pt::FunctionParameter::id);
-    RemovedParameter removed{
-      .item = nullptr, .data = *data, .position = static_cast<std::size_t>(std::distance(params.begin(), data))};
-    params.erase(data);
-    const auto item = std::ranges::find(parameters_, id, &Parameter::id);
-    removed.item.reset(*item);
-    parameters_.erase(item);
-    takeOut(*removed.item);
-    arrange();
-    return removed;
-  }
-
-  void Function::restoreParameter(RemovedParameter removed) {
-    if (!signature_.input) {
-      signature_.input.emplace();
-    }
-    std::vector<pt::FunctionParameter>& params = signature_.input->parameters;
-    params.insert(std::next(params.begin(), static_cast<std::ptrdiff_t>(removed.position)), removed.data);
-    parameters_.push_back(removed.item.get());
-    removed.item.release()->setParentItem(this);
-    arrange();
-  }
-
-  void Function::addParameterFields(Parameter& parameter) {
-    const fluir::ID id = parameter.id();
-    addFields(draw::labels(signature_, id, localRect(parameter), ctx_.layout), parameter, [this, id](Field labelled) {
-      // A removed parameter's position is past the end, so its fields name no parameter.
-      return [this, id, kind = labelled.kind] {
-        static const std::vector<pt::FunctionParameter> NONE;
-        const std::vector<pt::FunctionParameter>& params = signature_.input ? signature_.input->parameters : NONE;
-        return Field{kind,
-                     static_cast<int>(std::ranges::find(params, id, &pt::FunctionParameter::id) - params.begin())};
-      };
+  void Function::show(draw::Signature signature, const FlowGraphLocation& location) {
+    std::erase_if(parameters_, [&](Parameter* parameter) {
+      if (signature.input &&
+          std::ranges::contains(signature.input->parameters, parameter->id(), &pt::FunctionParameter::id)) {
+        return false;
+      }
+      deletePart(parameter);
+      return true;
     });
-  }
+    if (return_ != nullptr && !(hasReturn(signature) && signature.output->ret->id == return_->id())) {
+      deletePart(return_);
+      return_ = nullptr;
+    }
 
-  void Function::dropEmptyInput() {
-    if (signature_.input && signature_.input->parameters.empty()) {
-      signature_.input.reset();
+    prepareGeometryChange();
+    signature_ = std::move(signature);
+    location_ = location;
+
+    std::vector<Parameter*> ordered;
+    if (signature_.input) {
+      for (const pt::FunctionParameter& param : signature_.input->parameters) {
+        const auto kept = std::ranges::find(parameters_, param.id, &Parameter::id);
+        ordered.push_back(kept != parameters_.end() ? *kept : makeParameter(param.id));
+      }
+    }
+    parameters_ = std::move(ordered);
+    if (return_ == nullptr && hasReturn(signature_)) {
+      return_ = makeReturn(signature_.output->ret->id);
+    }
+    redisplay();
+    name_->refresh();
+    for (Parameter* parameter : parameters_) {
+      parameter->nameField().refresh();
+      parameter->typeField().refresh();
+    }
+    if (return_ != nullptr) {
+      return_->typeField().refresh();
     }
   }
 
-  void Function::addReturn(pt::FunctionReturn data) {
-    if (!signature_.output) {
-      signature_.output.emplace();
-    }
-    signature_.output->ret = data;
-    return_ = new Return(signature_, data.id, frame(), ctx_, this);
-    return_->setZValue(SIGNATURE_Z);
-    addFields(draw::labels(signature_, data.id, localRect(*return_), ctx_.layout), *return_);
+  Parameter* Function::makeParameter(fluir::ID id) {
+    // A removed parameter can still commit a draft, so the hooks check that it exists.
+    shape::LineEditHooks name{
+      .get =
+        [this, id] {
+          const pt::FunctionParameter* param = parameterWith(id);
+          return param == nullptr ? std::string{} : param->name;
+        },
+      .set =
+        [this, id](std::string text) {
+          if (parameterWith(id) != nullptr) {
+            ModuleScene::of(*this).execute(std::make_unique<SetParamName>(id_, id, std::move(text)));
+          }
+        },
+      .accepts = [](const std::string& text) { return isValidIdentifier(text); },
+      .onClick = [this] { selectAlone(); }};
+    shape::ChoiceHooks type{
+      .get =
+        [this, id] {
+          const pt::FunctionParameter* param = parameterWith(id);
+          return param == nullptr ? std::string{} : param->typeName;
+        },
+      .set =
+        [this, id](std::string text) {
+          ModuleScene::of(*this).execute(std::make_unique<SetParamType>(id_, id, std::move(text)));
+        },
+      .onClick = [this] { selectAlone(); }};
+    auto* parameter = new Parameter(signature_, id, frame(), std::move(name), std::move(type), ctx_, this);
+    parameter->setZValue(SIGNATURE_Z);
+    return parameter;
   }
 
-  Function::RemovedReturn Function::removeReturn() {
-    RemovedReturn removed{.item = std::unique_ptr<Return>(return_), .data = *signature_.output->ret};
-    signature_.output->ret.reset();
-    return_ = nullptr;
-    takeOut(*removed.item);
-    return removed;
+  Return* Function::makeReturn(fluir::ID id) {
+    shape::ChoiceHooks type{
+      .get = [this] { return hasReturn(signature_) ? signature_.output->ret->typeName : std::string{}; },
+      .set =
+        [this](std::string text) {
+          ModuleScene::of(*this).execute(std::make_unique<SetReturnType>(id_, std::move(text)));
+        },
+      .onClick = [this] { selectAlone(); }};
+    auto* ret = new Return(signature_, id, frame(), std::move(type), ctx_, this);
+    ret->setZValue(SIGNATURE_Z);
+    return ret;
   }
 
-  void Function::restoreReturn(RemovedReturn removed) {
-    if (!signature_.output) {
-      signature_.output.emplace();
+  const pt::FunctionParameter* Function::parameterWith(fluir::ID id) const {
+    if (!signature_.input) {
+      return nullptr;
     }
-    signature_.output->ret = removed.data;
-    return_ = removed.item.get();
-    removed.item.release()->setParentItem(this);
+    const auto& params = signature_.input->parameters;
+    const auto param = std::ranges::find(params, id, &pt::FunctionParameter::id);
+    return param == params.end() ? nullptr : &*param;
   }
 
-  void Function::dropEmptyOutput() {
-    if (signature_.output && !signature_.output->ret) {
-      signature_.output.reset();
+  void Function::deletePart(QGraphicsItem* part) {
+    const auto onPart = [part](const Terminal* end) { return end->parentItem() == part; };
+    for (QGraphicsItem* child : body_->childItems()) {
+      auto* conduit = dynamic_cast<Conduit*>(child);
+      if (conduit && (onPart(conduit->source()) || std::ranges::any_of(conduit->sinks(), onPart))) {
+        deleteConduit(conduit);
+      }
     }
+    // The function owns it through a raw pointer: delete is how to remove it early
+    delete part;
   }
 
   void Function::arrange() {
     body_->setRect(contentRect(frame(), ctx_.layout.headerH()));
     for (Parameter* parameter : parameters_) {
       parameter->place(draw::paramOrReturnRect(signature_, parameter->id(), frame(), ctx_.layout));
+      const auto [type, name] = draw::paramLabels(signature_, parameter->id(), localRect(*parameter), ctx_.layout);
+      parameter->nameField().place(trimOverlaps(name, *parameter));
+      parameter->typeField().place(trimOverlaps(type, *parameter));
     }
     if (return_ != nullptr) {
       return_->place(draw::paramOrReturnRect(signature_, return_->id(), frame(), ctx_.layout));
+      const Rect type = draw::returnTypeRect(signature_, return_->id(), localRect(*return_), ctx_.layout);
+      return_->typeField().place(trimOverlaps(type, *return_));
     }
-    placeFields(draw::labels(signature_, frame(), ctx_.layout));
-  }
-
-  std::string Function::text(Field field) const {
-    switch (field.kind) {
-      case Field::Kind::Name:
-        return signature_.name;
-      case Field::Kind::ParamName:
-      case Field::Kind::ParamType:
-        {
-          const pt::FunctionParameter* param = parameterAt(signature_, field.index);
-          return param == nullptr ? "" : field.kind == Field::Kind::ParamName ? param->name : param->typeName;
-        }
-      case Field::Kind::ReturnType:
-        return hasReturn(signature_) ? signature_.output->ret->typeName : "";
-      default:
-        return "";
-    }
-  }
-
-  bool Function::accepts(Field field, std::string_view text) const {
-    switch (field.kind) {
-      case Field::Kind::Name:
-        return isValidIdentifier(text);
-      case Field::Kind::ParamName:
-        return parameterAt(signature_, field.index) != nullptr && isValidIdentifier(text);
-      case Field::Kind::ParamType:
-        return parameterAt(signature_, field.index) != nullptr && std::ranges::contains(builtinTypes(), text);
-      case Field::Kind::ReturnType:
-        return hasReturn(signature_) && std::ranges::contains(builtinTypes(), text);
-      default:
-        return false;
-    }
-  }
-
-  std::vector<std::string> Function::choices(Field field) const {
-    const bool type = field.kind == Field::Kind::ParamType || field.kind == Field::Kind::ReturnType;
-    return type ? builtinTypes() : std::vector<std::string>{};
-  }
-
-  void Function::write(Field field, std::string_view text) {
-    switch (field.kind) {
-      case Field::Kind::Name:
-        signature_.name = text;
-        break;
-      case Field::Kind::ParamName:
-        parameterAt(signature_, field.index)->name = text;
-        break;
-      case Field::Kind::ParamType:
-        parameterAt(signature_, field.index)->typeName = text;
-        break;
-      default:
-        signature_.output->ret->typeName = text;
-        break;
-    }
+    name_->place(trimOverlaps(draw::nameRect(signature_, frame(), ctx_.layout), *this));
   }
 
   bool Function::addMenuEntries(QMenu& menu, QPointF local) {
     if (local.y() >= frame().y + ctx_.layout.headerH()) {
       return false;
     }
-    addEntry(menu, "Add parameter", [this] { ModuleScene::of(*this).undoStack().push(new AddParameter(*this)); });
+    addEntry(menu, "Add parameter", [this] {
+      ModuleScene& scene = ModuleScene::of(*this);
+      const auto* decl = elementAt<pt::FunctionDecl>(scene.tree(), {id_});
+      const std::size_t count = decl->input ? decl->input->parameters.size() : 0;
+      scene.execute(std::make_unique<AddParameter>(
+        id_,
+        pt::FunctionParameter{
+          .id = editor::nextId(scene.tree(), {id_}), .name = fmt::format("param{}", count + 1), .typeName = "I32"}));
+    });
     addEntry(menu, "Add return", [this] {
-      ModuleScene::of(*this).undoStack().push(new AddReturn(*this));
+      ModuleScene& scene = ModuleScene::of(*this);
+      scene.execute(std::make_unique<AddReturn>(
+        id_, pt::FunctionReturn{.id = editor::nextId(scene.tree(), {id_}), .typeName = "I32"}));
     })->setEnabled(!hasReturn(signature_));
     return true;
   }

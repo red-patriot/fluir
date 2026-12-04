@@ -13,7 +13,7 @@
 
 #include "editor/core/parse_tree_writer.hpp"
 #include "editor/diagram/build.hpp"
-#include "editor/diagram/export.hpp"
+#include "editor/diagram/sync.hpp"
 #include "ui_module_page.h"
 
 namespace fluir::editor {
@@ -30,10 +30,10 @@ namespace fluir::editor {
     QMainWindow(parent),
     ui_(std::make_unique<Ui::modulePage>()),
     program_(std::move(program)),
-    undoStack_(new QUndoStack(this)),
-    scene_(new ModuleScene(ctx, *undoStack_, intelligence_, this)),
+    doc_(tree),
+    scene_(std::make_unique<ModuleScene>(ctx, doc_, intelligence_)),
     view_(new GraphView(ctx, this)) {
-    if (!diagram::buildScene(tree, *scene_)) {
+    if (!diagram::buildScene(doc_.tree(), *scene_)) {
       throw std::invalid_argument("not a valid diagram");
     }
     setWindowFlags(Qt::Widget);  // QMainWindow always starts as a window.
@@ -50,17 +50,22 @@ namespace fluir::editor {
 
     connect(ui_->save, &QAction::triggered, this, &ModulePage::save);
     connect(ui_->saveAs, &QAction::triggered, this, &ModulePage::saveAsDialog);
-    connect(ui_->undo, &QAction::triggered, undoStack_, &QUndoStack::undo);
-    connect(ui_->redo, &QAction::triggered, undoStack_, &QUndoStack::redo);
-    connect(undoStack_, &QUndoStack::canUndoChanged, ui_->undo, &QAction::setEnabled);
-    connect(undoStack_, &QUndoStack::canRedoChanged, ui_->redo, &QAction::setEnabled);
+    connect(ui_->undo, &QAction::triggered, &doc_.undoStack(), &QUndoStack::undo);
+    connect(ui_->redo, &QAction::triggered, &doc_.undoStack(), &QUndoStack::redo);
+    connect(&doc_.undoStack(), &QUndoStack::canUndoChanged, ui_->undo, &QAction::setEnabled);
+    connect(&doc_.undoStack(), &QUndoStack::canRedoChanged, ui_->redo, &QAction::setEnabled);
     connect(ui_->exit, &QAction::triggered, this, &ModulePage::closeRequested);
 
-    view_->setScene(scene_);
+    connect(
+      &doc_, &ModuleDocument::changed, this, [this] { diagram::sync(doc_.tree(), *scene_); }, Qt::QueuedConnection);
+
+    view_->setScene(scene_.get());
     view_->fit();
   }
 
-  ModulePage::~ModulePage() = default;
+  ModulePage::~ModulePage() {
+    doc_.disconnect(this);  // Teardown commits must not sync a half-destroyed scene.
+  }
 
   bool ModulePage::saveAs(std::filesystem::path program) {
     if (!program.has_extension()) {
@@ -95,11 +100,11 @@ namespace fluir::editor {
       return false;
     }
     ParseTreeWriter writer(ofs);
-    writer.write(diagram::exportTree(*scene_));
+    writer.write(doc_.tree());
     if (!writer.good()) {
       return false;
     }
-    undoStack_->setClean();
+    doc_.undoStack().setClean();
     return true;
   }
 

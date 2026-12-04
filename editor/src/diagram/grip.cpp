@@ -1,9 +1,10 @@
 #include "editor/diagram/grip.hpp"
 
+#include <memory>
 #include <QGraphicsSceneMouseEvent>
 #include <QKeyEvent>
 
-#include "editor/commands/place_node.hpp"
+#include "editor/commands/set_location.hpp"
 #include "editor/diagram/grid.hpp"
 #include "editor/diagram/node.hpp"
 #include "editor/scene/item_style.hpp"
@@ -46,7 +47,7 @@ namespace fluir::editor::diagram {
 
   void Grip::mouseReleaseEvent(QGraphicsSceneMouseEvent*) {
     if (gesture_ && node_.location() != gesture_->start) {
-      ModuleScene::of(*this).undoStack().push(new PlaceNode(node_, gesture_->start, node_.location()));
+      ModuleScene::of(*this).execute(std::make_unique<SetLocation>(fullIdOf(node_), node_.location()));
     }
     gesture_.reset();
   }

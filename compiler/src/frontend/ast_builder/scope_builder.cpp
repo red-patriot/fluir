@@ -164,6 +164,15 @@ namespace fluir::fe {
           }
           return std::make_unique<ast::Constant>(pt.value == "true", currentID_, pt.location);
         }
+      case pt::Constant::STR:
+        {
+          auto escaped = fe::parseEscapes(pt.value);
+          if (!escaped.has_value()) {
+            ctx_.diagnosticSink.emitAtElement(diagnostic::Code::ERROR_INVALID_STR_ESCAPE, ctx_.currentFile, currentID_);
+            return nullptr;
+          }
+          return std::make_unique<ast::Constant>(std::move(*escaped), currentID_, pt.location);
+        }
     }
     return nullptr;
   }

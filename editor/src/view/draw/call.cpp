@@ -17,16 +17,6 @@ namespace fluir::editor::draw {
       return rect.y + (static_cast<double>(row) + 1.0) * layout.rowH();
     }
 
-    // `call`'s arguments, ascending by index.
-    std::vector<const pt::Call::Argument*> sortedArguments(const pt::Call& call) {
-      std::vector<const pt::Call::Argument*> out;
-      for (const auto& arg : call.arguments) {
-        out.push_back(&arg);
-      }
-      std::ranges::sort(out, {}, &pt::Call::Argument::index);
-      return out;
-    }
-
   }  // namespace
 
   TerminalSet anchors(const pt::Call& call, const Rect& r, const EditorContext::Layout& layout) {
@@ -49,13 +39,12 @@ namespace fluir::editor::draw {
 
   std::optional<ResizeAxes> resizePart(const pt::Call&) { return ResizeAxes::X; }
 
-  std::vector<FieldLabel> labels(const pt::Call& call, const Rect& r, const EditorContext::Layout& layout) {
-    std::vector<FieldLabel> out{{{Field::Kind::Target}, {r.x, r.y, r.w, std::min(r.h, layout.rowH())}}};
-    const std::vector<const pt::Call::Argument*> args = sortedArguments(call);
-    for (std::size_t row = 0; row < args.size(); ++row) {
-      out.push_back({{Field::Kind::Arg, args[row]->index}, {r.x, argRowTop(r, row, layout), r.w, layout.rowH()}});
-    }
-    return out;
+  Rect headerRect(const Rect& callRect, const EditorContext::Layout& layout) {
+    return {callRect.x, callRect.y, callRect.w, std::min(callRect.h, layout.rowH())};
+  }
+
+  Rect callRowRect(const Rect& callRect, std::size_t row, const EditorContext::Layout& layout) {
+    return {callRect.x, argRowTop(callRect, row, layout), callRect.w, layout.rowH()};
   }
 
 }  // namespace fluir::editor::draw

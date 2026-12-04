@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <memory>
 #include <QGraphicsScene>
 #include <QGraphicsSceneMouseEvent>
 #include <QKeyEvent>
@@ -11,8 +12,10 @@
 #include "editor/commands/add_conduit.hpp"
 #include "editor/diagram/conditional.hpp"
 #include "editor/diagram/conduit.hpp"
+#include "editor/diagram/endpoints.hpp"
 #include "editor/diagram/function.hpp"
 #include "editor/diagram/port.hpp"
+#include "editor/document/ids.hpp"
 #include "editor/scene/item_style.hpp"
 #include "editor/scene/module_scene.hpp"
 
@@ -103,7 +106,13 @@ namespace fluir::editor::diagram {
     Terminal& source = output_ ? *this : *partner;
     Terminal& sink = output_ ? *partner : *this;
     if (!source.feeds(sink)) {
-      ModuleScene::of(*this).undoStack().push(new AddConduit(*scope(), source, sink));
+      ModuleScene& module = ModuleScene::of(*this);
+      const fluir::FullID path = pathOf(*scope());
+      pt::Conduit conduit{.id = fluir::editor::nextId(module.tree(), path),
+                          .input = endpointIdOf(source),
+                          .index = source.index(),
+                          .children = {{.target = endpointIdOf(sink), .index = sink.index()}}};
+      module.execute(std::make_unique<AddConduit>(path, std::move(conduit)));
     }
   }
 

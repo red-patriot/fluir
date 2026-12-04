@@ -26,7 +26,7 @@ namespace {
 
 }  // namespace
 
-TEST(Selection, APressOnANodeSelectsOnlyIt) {
+TEST(TestSelection, PressOnNodeSelectsOnlyIt) {
   Interaction h("read/simple_binary_expr.fl");
   auto& first = h.find<diagram::Constant>(2);
   auto& second = h.find<diagram::Constant>(3);
@@ -38,7 +38,7 @@ TEST(Selection, APressOnANodeSelectsOnlyIt) {
   EXPECT_EQ(h.scene().selectedItems(), only(second));
 }
 
-TEST(Selection, APressOnAnEmptyBodySelectsItsFunction) {
+TEST(TestSelection, PressOnEmptyBodySelectsFunction) {
   Interaction h("read/simple_binary_expr.fl");
   auto& function = h.find<diagram::Function>(1);
 
@@ -47,7 +47,7 @@ TEST(Selection, APressOnAnEmptyBodySelectsItsFunction) {
   EXPECT_EQ(h.scene().selectedItems(), only(function));
 }
 
-TEST(Selection, APressOnEmptyCanvasClearsTheSelection) {
+TEST(TestSelection, PressOnEmptyCanvasClearsSelection) {
   Interaction h("read/simple_binary_expr.fl");
   h.select(h.find<diagram::Binary>(1));
   ASSERT_FALSE(h.scene().selectedItems().isEmpty());
@@ -57,7 +57,7 @@ TEST(Selection, APressOnEmptyCanvasClearsTheSelection) {
   EXPECT_TRUE(h.scene().selectedItems().isEmpty());
 }
 
-TEST(Selection, EscapeClearsTheSelection) {
+TEST(TestSelection, EscapeClearsSelection) {
   Interaction h("read/simple_binary_expr.fl");
   h.select(h.find<diagram::Binary>(1));
   ASSERT_FALSE(h.scene().selectedItems().isEmpty());
@@ -67,7 +67,7 @@ TEST(Selection, EscapeClearsTheSelection) {
   EXPECT_TRUE(h.scene().selectedItems().isEmpty());
 }
 
-TEST(Selection, ADragOnEmptyCanvasSelectsNothing) {
+TEST(TestSelection, DragOnEmptyCanvasSelectsNothing) {
   Interaction h("read/simple_binary_expr.fl");
   const QPoint from = h.aimAt(h.find<diagram::Function>(1).sceneBoundingRect().topLeft() - QPointF(20, 20));
 
@@ -76,7 +76,7 @@ TEST(Selection, ADragOnEmptyCanvasSelectsNothing) {
   EXPECT_TRUE(h.scene().selectedItems().isEmpty());
 }
 
-TEST(Selection, APressOnAParameterSelectsItsFunction) {
+TEST(TestSelection, PressOnParameterSelectsFunction) {
   Interaction h("read/function_with_input_only.fl");
 
   h.click(h.aim(h.find<diagram::Parameter>(2)));
@@ -84,7 +84,7 @@ TEST(Selection, APressOnAParameterSelectsItsFunction) {
   EXPECT_EQ(h.scene().selectedItems(), only(h.find<diagram::Function>(1)));
 }
 
-TEST(Selection, APressOnAPortSelectsItsConditional) {
+TEST(TestSelection, PressOnPortSelectsConditional) {
   Interaction h("write/conditional_with_port.fl");
   auto& conditional = h.find<diagram::Conditional>(2);
 
@@ -93,7 +93,7 @@ TEST(Selection, APressOnAPortSelectsItsConditional) {
   EXPECT_EQ(h.scene().selectedItems(), only(conditional));
 }
 
-TEST(Selection, APressOnAConditionalsHeaderSelectsIt) {
+TEST(TestSelection, PressOnConditionalHeaderSelectsIt) {
   Interaction h("write/conditional_with_port.fl");
   auto& conditional = h.find<diagram::Conditional>(2);
   const QRectF frame = conditional.sceneBoundingRect();
@@ -103,7 +103,7 @@ TEST(Selection, APressOnAConditionalsHeaderSelectsIt) {
   EXPECT_EQ(h.scene().selectedItems(), only(conditional));
 }
 
-TEST(Selection, APressOnAConduitSelectsIt) {
+TEST(TestSelection, PressOnConduitSelectsIt) {
   Interaction h("interaction/fan_out.fl");
   auto& conduit = h.find<diagram::Conduit>(6);
 
@@ -112,7 +112,7 @@ TEST(Selection, APressOnAConduitSelectsIt) {
   EXPECT_EQ(h.scene().selectedItems(), only(conduit));
 }
 
-TEST(Selection, APressInAConduitsBoundsButOffItsLinesMissesIt) {
+TEST(TestSelection, PressOffConduitLinesMissesIt) {
   Interaction h("interaction/fan_out.fl");
   auto& conduit = h.find<diagram::Conduit>(4);
   const QPointF source = testutil::centerOf(conduit.source());
@@ -128,11 +128,11 @@ TEST(Selection, APressInAConduitsBoundsButOffItsLinesMissesIt) {
   EXPECT_FALSE(conduit.isSelected());
 }
 
-TEST(Selection, GripsShowWhetherOrNotTheirNodeIsSelected) {
+TEST(TestSelection, GripsShowRegardlessOfSelection) {
   Interaction h("read/simple_binary_expr.fl");
   auto& constant = h.find<diagram::Constant>(2);
-  const auto& move = Interaction::part<diagram::MoveGrip>(constant);
-  const auto& resize = Interaction::part<diagram::ResizeGrip>(constant);
+  const auto& move = *Interaction::directChildren<diagram::MoveGrip>(constant).at(0);
+  const auto& resize = *Interaction::directChildren<diagram::ResizeGrip>(constant).at(0);
   EXPECT_TRUE(move.isVisible());
   EXPECT_TRUE(resize.isVisible());
 
@@ -141,15 +141,15 @@ TEST(Selection, GripsShowWhetherOrNotTheirNodeIsSelected) {
   EXPECT_TRUE(resize.isVisible());
 }
 
-TEST(Selection, APressOnAGripSelectsItsNode) {
+TEST(TestSelection, PressOnGripSelectsNode) {
   Interaction h("read/simple_binary_expr.fl");
   auto& constant = h.find<diagram::Constant>(2);
   h.click(h.body(h.find<diagram::Constant>(3)));
 
-  h.click(h.aim(Interaction::part<diagram::MoveGrip>(constant)));
+  h.click(h.aim(*Interaction::directChildren<diagram::MoveGrip>(constant).at(0)));
   EXPECT_EQ(h.scene().selectedItems(), only(constant));
 
   h.click(h.body(h.find<diagram::Constant>(3)));
-  h.click(h.aim(Interaction::part<diagram::ResizeGrip>(constant)));
+  h.click(h.aim(*Interaction::directChildren<diagram::ResizeGrip>(constant).at(0)));
   EXPECT_EQ(h.scene().selectedItems(), only(constant));
 }

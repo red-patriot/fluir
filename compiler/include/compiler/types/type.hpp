@@ -59,6 +59,7 @@ namespace fluir::types {
     friend const Scalar& U32();
     friend const Scalar& U64();
     friend const Scalar& BOOL();
+    friend const Scalar& STR();
     // HACK: this is only used as an input type for builtins that handle typing "magically"
     // It represents a data sink and can accept any type
     // IT IS IMPERATIVE THIS NEVER BE ALLOWED TO LEAK INTO USER CODE
@@ -81,6 +82,7 @@ namespace fluir::types {
       UNSIGNED,
       FLOAT,
       BOOL,
+      STR,
       MAGIC,
     };
     Classification classification_;
@@ -125,6 +127,7 @@ namespace fluir::types {
   const Scalar& U32();
   const Scalar& U64();
   const Scalar& BOOL();
+  const Scalar& STR();
   const Scalar& MAGIC_ANY_TYPE();
   const Product& EMPTY();
 }  // namespace fluir::types

@@ -67,7 +67,7 @@ namespace fluir::editor::diagram {
 
   void Port::mouseReleaseEvent(QGraphicsSceneMouseEvent*) {
     if (gesture_ && y() != gesture_->start) {
-      ModuleScene::of(*this).undoStack().push(new MovePort(conditional(), ref_, gesture_->start, y()));
+      ModuleScene::of(*this).execute(std::make_unique<MovePort>(fullIdOf(conditional()), innerId_, y()));
     }
     gesture_.reset();
   }
@@ -91,8 +91,9 @@ namespace fluir::editor::diagram {
     }
     conditional().selectAlone();
     auto menu = std::make_unique<QMenu>();
-    addEntry(
-      *menu, "Delete port", [this] { ModuleScene::of(*this).undoStack().push(new DeletePort(conditional(), ref_)); });
+    addEntry(*menu, "Delete port", [this] {
+      ModuleScene::of(*this).execute(std::make_unique<DeletePort>(fullIdOf(conditional()), innerId_));
+    });
     popUp(std::move(menu), event->screenPos());
   }
 

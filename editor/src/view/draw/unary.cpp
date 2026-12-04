@@ -23,8 +23,4 @@ namespace fluir::editor::draw {
 
   std::optional<ResizeAxes> resizePart(const pt::Unary&) { return std::nullopt; }
 
-  std::vector<FieldLabel> labels(const pt::Unary&, const Rect& world, const EditorContext::Layout&) {
-    return {{{Field::Kind::Operator}, world}};
-  }
-
 }  // namespace fluir::editor::draw

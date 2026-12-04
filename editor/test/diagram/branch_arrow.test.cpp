@@ -13,12 +13,12 @@ namespace {
   using testutil::Interaction;
 
   void pressArrow(Interaction& h, const diagram::Conditional& conditional) {
-    h.click(h.aim(Interaction::part<diagram::BranchArrow>(conditional)));
+    h.click(h.aim(*Interaction::directChildren<diagram::BranchArrow>(conditional).at(0)));
   }
 
 }  // namespace
 
-TEST(BranchArrow, APressShowsTheOtherBranch) {
+TEST(TestBranchArrow, PressShowsOtherBranch) {
   Interaction h("read/conditional_with_body.fl");
   auto& conditional = h.find<diagram::Conditional>(2);
 
@@ -31,7 +31,7 @@ TEST(BranchArrow, APressShowsTheOtherBranch) {
   EXPECT_FALSE(conditional.elseBranch()->isVisible());
 }
 
-TEST(BranchArrow, SwitchingPushesNothing) {
+TEST(TestBranchArrow, SwitchingPushesNothing) {
   Interaction h("read/conditional_with_body.fl");
   const fluir::pt::ParseTree before = h.tree();
 
@@ -41,7 +41,7 @@ TEST(BranchArrow, SwitchingPushesNothing) {
   EXPECT_EQ(h.stack().count(), 0);
 }
 
-TEST(BranchArrow, APressSelectsItsConditional) {
+TEST(TestBranchArrow, PressSelectsConditional) {
   Interaction h("read/conditional_with_body.fl");
   auto& conditional = h.find<diagram::Conditional>(2);
 
@@ -50,7 +50,7 @@ TEST(BranchArrow, APressSelectsItsConditional) {
   EXPECT_EQ(h.scene().selectedItems(), QList<QGraphicsItem*>{&conditional});
 }
 
-TEST(BranchArrow, EachConditionalSwitchesAlone) {
+TEST(TestBranchArrow, SwitchesOnlyItsConditional) {
   Interaction h("interaction/two_conditionals.fl");
   auto& left = h.find<diagram::Conditional>(2);
   auto& right = h.find<diagram::Conditional>(3);

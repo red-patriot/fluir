@@ -51,6 +51,13 @@ set(FLUIR_EDITOR_CORE_SOURCES
 )
 
 # Q_OBJECT headers are listed so AUTOMOC finds them outside src/.
+set(FLUIR_EDITOR_DOCUMENT_SOURCES
+    "document/ids.cpp"
+    "document/module_document.cpp"
+    "document/tree_path.cpp"
+    "../include/editor/document/module_document.hpp"
+)
+
 set(FLUIR_EDITOR_APP_SOURCES
     "app/main_window.cpp"
     "app/main_window.ui"
@@ -65,30 +72,32 @@ set(FLUIR_EDITOR_APP_SOURCES
 )
 
 set(FLUIR_EDITOR_COMMANDS_SOURCES
-    "commands/add_conduit.cpp" "commands/add_node.cpp"
-    "commands/add_parameter.cpp" "commands/add_port.cpp"
-    "commands/add_return.cpp" "commands/conduit_cut.cpp"
-    "commands/delete_parameter.cpp" "commands/delete_port.cpp"
-    "commands/delete_return.cpp" "commands/delete_conduit.cpp"
-    "commands/delete_node.cpp" "commands/removed_element.cpp"
+    "commands/add_element.cpp" "commands/add_parameter.cpp"
+    "commands/add_port.cpp" "commands/add_return.cpp"
+    "commands/delete_parameter.cpp" "commands/find_port.cpp"
+    "commands/delete_port.cpp" "commands/delete_return.cpp"
+    "commands/delete_element.cpp" "commands/add_conduit.cpp"
+    "commands/delete_conduit.cpp" "commands/cut_conduits.cpp"
+    "commands/set_call_arg_name.cpp" "commands/set_call_target.cpp"
+    "commands/set_comment_text.cpp" "commands/set_constant_value.cpp"
+    "commands/set_location.cpp" "commands/set_operator.cpp"
+    "commands/rename.cpp" "commands/set_param_name.cpp"
+    "commands/set_param_type.cpp" "commands/set_return_type.cpp"
+    "commands/move_port.cpp"
 )
 
 set(FLUIR_EDITOR_DIAGRAM_SOURCES
+    "diagram/add.cpp"
     "diagram/binary.cpp"
     "diagram/branch_arrow.cpp"
     "diagram/build.cpp"
     "diagram/call.cpp"
-    "diagram/edit_target.cpp"
-    "diagram/edits.cpp"
-    "diagram/field_view.cpp"
+    "diagram/endpoints.cpp"
     "diagram/comment.cpp"
     "diagram/conditional.cpp"
     "diagram/conduit.cpp"
     "diagram/constant.cpp"
-    "diagram/export.cpp"
-    "diagram/field_text.cpp"
     "diagram/function.cpp"
-    "diagram/ids.cpp"
     "diagram/grip.cpp"
     "diagram/move_grip.cpp"
     "diagram/node.cpp"
@@ -98,8 +107,13 @@ set(FLUIR_EDITOR_DIAGRAM_SOURCES
     "diagram/return.cpp"
     "diagram/scope.cpp"
     "diagram/selection_outline.cpp"
+    "diagram/shape/choice.cpp"
+    "diagram/shape/line_edit.cpp"
+    "diagram/shape/text_edit.cpp"
+    "diagram/shape/text_field.cpp"
+    "diagram/shape/toggle.cpp"
+    "diagram/sync.cpp"
     "diagram/terminal.cpp"
-    "diagram/toggle.cpp"
     "diagram/unary.cpp"
 )
 
@@ -130,6 +144,7 @@ target_sources(
     PRIVATE ${FLUIR_EDITOR_COMMANDS_SOURCES}
             ${FLUIR_EDITOR_CORE_SOURCES}
             ${FLUIR_EDITOR_DIAGRAM_SOURCES}
+            ${FLUIR_EDITOR_DOCUMENT_SOURCES}
             ${FLUIR_EDITOR_VIEW_SOURCES}
             ${FLUIR_EDITOR_APP_SOURCES}
             ${FLUIR_EDITOR_SCENE_SOURCES}

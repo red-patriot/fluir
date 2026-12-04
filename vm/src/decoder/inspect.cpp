@@ -336,14 +336,10 @@ namespace fluir {
 
     Token rawSize{.type = TokenType::HEX_LITERAL, .source = rawConstant.source.substr(0, 9)};
     auto size = toUnsignedInteger(rawSize);
-    auto literalSize =
-      rawConstant.source.size() - rawSize.source.size();  // Get the size of the string bit of the literal
-    if (literalSize > size) {
-      throw std::runtime_error{std::format("String literal '{}' is too long.", rawConstant.source)};
-    }
-    if (literalSize == size) {
-      return code::Value{createStaticString(rawConstant.source.substr(rawSize.source.size()))};
-    }
-    throw std::runtime_error{"TODO: Handle string literals with spaces in them"};
+    auto strBegin = std::next(rawConstant.source.begin(), rawSize.source.size());
+    auto strEnd = std::next(strBegin, size);
+    // Advance current_ to the end
+    current_ = &*strEnd;
+    return code::Value{createStaticString(std::string_view{strBegin, strEnd})};
   }
 }  // namespace fluir

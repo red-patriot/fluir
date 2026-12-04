@@ -8,17 +8,12 @@
 #include <QMenu>
 #include <utility>
 
-#include "editor/commands/delete_node.hpp"
-#include "editor/core/field.hpp"
+#include "editor/commands/delete_element.hpp"
 #include "editor/diagram/context_menu.hpp"
-#include "editor/diagram/edits.hpp"
-#include "editor/diagram/field_text.hpp"
-#include "editor/diagram/field_view.hpp"
 #include "editor/diagram/move_grip.hpp"
 #include "editor/diagram/resize_grip.hpp"
 #include "editor/diagram/scope.hpp"
 #include "editor/diagram/selection_outline.hpp"
-#include "editor/diagram/toggle.hpp"
 #include "editor/scene/module_scene.hpp"
 #include "editor/view/draw/draw_utils.hpp"
 
@@ -33,6 +28,12 @@ namespace fluir::editor::diagram {
     storeLocation(location);
     place();
     arrange();
+  }
+
+  void FluirNode::redisplay() {
+    place();
+    arrange();
+    update();
   }
 
   void FluirNode::selectAlone() {
@@ -52,36 +53,10 @@ namespace fluir::editor::diagram {
       menu->addSeparator();
     }
     selectAlone();
-    addEntry(*menu, "Delete", [this] { ModuleScene::of(*this).undoStack().push(new DeleteNode(*this)); });
+    addEntry(
+      *menu, "Delete", [this] { ModuleScene::of(*this).execute(std::make_unique<DeleteElement>(fullIdOf(*this))); });
     popUp(std::move(menu), event->screenPos());
   }
-
-  std::string FluirNode::displayText(Field field) const {
-    // By default, the display is the same as the raw text
-    return text(field);
-  }
-
-  std::string FluirNode::text(Field) const { return {}; }
-
-  bool FluirNode::accepts(Field, std::string_view) const { return false; }
-
-  bool FluirNode::setText(Field field, std::string_view text) {
-    if (!accepts(field, text)) {
-      return false;
-    }
-    write(field, text);
-    for (FieldPart* part : fieldParts()) {
-      if (part->field() == field) {
-        part->refresh();
-      }
-    }
-    update();
-    return true;
-  }
-
-  std::vector<std::string> FluirNode::choices(Field) const { return {}; }
-
-  void FluirNode::write(Field, std::string_view) { }
 
   QRectF FluirNode::boundingRect() const {
     const Rect local = frame();
@@ -109,33 +84,6 @@ namespace fluir::editor::diagram {
     return {0, 0, location().width * unit, location().height * unit};
   }
 
-  void FluirNode::addFields(const std::vector<FieldLabel>& labels,
-                            QGraphicsItem& parent,
-                            const std::function<FieldKey(Field)>& key) {
-    for (const FieldLabel& label : labels) {
-      FieldKey keyed = key ? key(label.field) : [field = label.field] { return field; };
-      FieldPart* part = nullptr;
-      if (label.field.kind == Field::Kind::Bool) {
-        part = new Toggle(*this, std::move(keyed), ctx_, parent);
-      } else if (isChoice(label.field.kind)) {
-        part = new FieldView(*this, std::move(keyed), label.look, pick, ctx_, parent);
-      } else {
-        part = new FieldText(*this, std::move(keyed), label.look, ctx_, parent);
-      }
-      part->place(trimOverlaps(label.rect, parent));
-    }
-  }
-
-  void FluirNode::placeFields(const std::vector<FieldLabel>& labels) {
-    for (const FieldLabel& label : labels) {
-      for (FieldPart* part : fieldParts()) {
-        if (part->field() == label.field) {
-          part->place(trimOverlaps(label.rect, *dynamic_cast<QGraphicsItem*>(part)->parentItem()));
-        }
-      }
-    }
-  }
-
   Rect FluirNode::trimOverlaps(const Rect& rect, const QGraphicsItem& parent) const {
     const Rect node = moveGrip(frame(), ctx_.layout.unitPx);
     const QRectF mapped = parent.mapRectFromItem(this, QRectF(node.x, node.y, node.w, node.h));
@@ -144,23 +92,6 @@ namespace fluir::editor::diagram {
       return rect;
     }
     return {rect.x, rect.y, std::max(0.0, grip.x - rect.x), rect.h};
-  }
-
-  std::vector<FieldPart*> FluirNode::fieldParts() const {
-    std::vector<FieldPart*> parts;
-    QList<QGraphicsItem*> pending = childItems();
-    while (!pending.isEmpty()) {
-      QGraphicsItem* item = pending.takeLast();
-      // Nested nodes, and the scopes that hold them, own their own fields.
-      if (dynamic_cast<FluirNode*>(item) != nullptr || dynamic_cast<Scope*>(item) != nullptr) {
-        continue;
-      }
-      if (auto* part = dynamic_cast<FieldPart*>(item)) {
-        parts.push_back(part);
-      }
-      pending.append(item->childItems());
-    }
-    return parts;
   }
 
   void FluirNode::place() {
@@ -172,6 +103,13 @@ namespace fluir::editor::diagram {
     if (resizeGrip_ != nullptr) {
       resizeGrip_->place(frame());
     }
+  }
+
+  fluir::FullID fullIdOf(const FluirNode& node) {
+    const auto* scope = dynamic_cast<const Scope*>(node.parentItem());
+    fluir::FullID path = scope == nullptr ? fluir::FullID{} : pathOf(*scope);
+    path.push_back(node.id());
+    return path;
   }
 
 }  // namespace fluir::editor::diagram

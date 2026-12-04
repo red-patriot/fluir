@@ -42,8 +42,11 @@ namespace fluir::editor::diagram {
     attach();
   }
 
-  void Conduit::setSinks(std::vector<Terminal*> sinks) {
+  void Conduit::setSinks(std::vector<Terminal*> sinks) { setEnds(source_, std::move(sinks)); }
+
+  void Conduit::setEnds(Terminal* source, std::vector<Terminal*> sinks) {
     detach();
+    source_ = source;
     sinks_ = std::move(sinks);
     attach();
   }
@@ -89,7 +92,8 @@ namespace fluir::editor::diagram {
     scene()->clearSelection();
     setSelected(true);
     auto menu = std::make_unique<QMenu>();
-    addEntry(*menu, "Delete", [this] { ModuleScene::of(*this).undoStack().push(new DeleteConduit(*this)); });
+    addEntry(
+      *menu, "Delete", [this] { ModuleScene::of(*this).execute(std::make_unique<DeleteConduit>(fullIdOf(*this))); });
     popUp(std::move(menu), event->screenPos());
   }
 
@@ -108,6 +112,18 @@ namespace fluir::editor::diagram {
       path.lineTo(mapFromScene(centerOf(*sink)));
     }
     setPath(path);
+  }
+
+  void deleteConduit(Conduit* conduit) {
+    conduit->detach();
+    // The parent item owns it through a raw pointer: delete is how to remove it early
+    delete conduit;
+  }
+
+  fluir::FullID fullIdOf(const Conduit& conduit) {
+    fluir::FullID path = pathOf(static_cast<const Scope&>(*conduit.parentItem()));
+    path.push_back(conduit.id());
+    return path;
   }
 
 }  // namespace fluir::editor::diagram

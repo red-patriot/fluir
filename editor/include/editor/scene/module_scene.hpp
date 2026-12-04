@@ -1,32 +1,36 @@
 #ifndef FLUIR_EDITOR_SCENE_MODULE_SCENE_HPP
 #define FLUIR_EDITOR_SCENE_MODULE_SCENE_HPP
 
+#include <memory>
 #include <QGraphicsItem>
 #include <QGraphicsScene>
-#include <QUndoStack>
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
 #include "editor/core/editor_context.hpp"
 #include "editor/core/intelligence.hpp"
+#include "editor/document/doc_command.hpp"
+#include "editor/document/module_document.hpp"
 
 namespace fluir::editor {
 
-  /** A module's data-flow diagram. Its items push their edits onto `undoStack` and ask `intelligence` what to offer. */
+  /** A module's data-flow diagram. */
   class ModuleScene : public QGraphicsScene {
     Q_OBJECT
 
    public:
     ModuleScene(const EditorContext& ctx,
-                QUndoStack& undoStack,
+                ModuleDocument& doc,
                 const Intelligence& intelligence,
                 QObject* parent = nullptr) :
-      QGraphicsScene(parent), ctx_(ctx), undoStack_(undoStack), intelligence_(intelligence) { }
+      QGraphicsScene(parent), ctx_(ctx), doc_(doc), intelligence_(intelligence) { }
 
     /** The scene `item` is in. */
     static ModuleScene& of(const QGraphicsItem& item) { return static_cast<ModuleScene&>(*item.scene()); }
 
     const EditorContext& context() const { return ctx_; }
-    QUndoStack& undoStack() const { return undoStack_; }
+    /** Executes the given command on the current document. */
+    void execute(std::unique_ptr<DocCommand> command);
+    const pt::ParseTree& tree() const { return doc_.tree(); }
     const Intelligence& intelligence() const { return intelligence_; }
 
     const pt::Header& header() const { return header_; }
@@ -39,7 +43,7 @@ namespace fluir::editor {
 
    private:
     const EditorContext& ctx_;
-    QUndoStack& undoStack_;
+    ModuleDocument& doc_;
     const Intelligence& intelligence_;
     pt::Header header_;
   };

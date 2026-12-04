@@ -1,33 +1,26 @@
 #ifndef FLUIR_EDITOR_COMMANDS_ADD_CONDUIT_HPP
 #define FLUIR_EDITOR_COMMANDS_ADD_CONDUIT_HPP
 
-#include <memory>
-#include <QUndoCommand>
+#include <vector>
 
+#include "compiler/frontend/parse_tree/parse_tree.hpp"
 #include "compiler/models/id.hpp"
-#include "editor/commands/conduit_cut.hpp"
-#include "editor/diagram/conduit.hpp"
-#include "editor/diagram/scope.hpp"
-#include "editor/diagram/terminal.hpp"
+#include "editor/document/doc_command.hpp"
 
 namespace fluir::editor {
 
-  /** Wires `source` to `sink` in `scope` with a fresh id. */
-  class AddConduit : public QUndoCommand {
+  /** Adds a conduit to a block and cuts any other feed of its sinks. */
+  class AddConduit : public DocCommand {
    public:
-    AddConduit(diagram::Scope& scope, diagram::Terminal& source, diagram::Terminal& sink);
+    AddConduit(fluir::FullID scope, pt::Conduit conduit);
 
-    void redo() override;
-    void undo() override;
+    void execute(pt::ParseTree& tree) override;
+    void undo(pt::ParseTree& tree) override;
 
    private:
-    diagram::Scope& scope_;
-    diagram::Terminal& source_;
-    diagram::Terminal& sink_;
-    fluir::ID id_;
-    ConduitCut cut_;
-    diagram::Conduit* conduit_ = nullptr;
-    std::unique_ptr<diagram::Conduit> taken_;
+    fluir::FullID scope_;                  /**< The scope to add the conduit in */
+    pt::Conduit conduit_;                  /**< The prototype of the conduit to add */
+    std::vector<pt::Conduit> cutConduits_; /**< Originals of the conduits touched by this command */
   };
 
 }  // namespace fluir::editor

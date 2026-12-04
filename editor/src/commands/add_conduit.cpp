@@ -1,34 +1,39 @@
 #include "editor/commands/add_conduit.hpp"
 
-#include <QGraphicsScene>
+#include <algorithm>
+#include <stdexcept>
+#include <utility>
 
-#include "editor/diagram/ids.hpp"
-#include "editor/scene/module_scene.hpp"
+#include <fmt/format.h>
+
+#include "editor/commands/cut_conduits.hpp"
+#include "editor/core/scope_path.hpp"
 
 namespace fluir::editor {
 
-  AddConduit::AddConduit(diagram::Scope& scope, diagram::Terminal& source, diagram::Terminal& sink) :
-    scope_(scope),
-    source_(source),
-    sink_(sink),
-    id_(diagram::nextId(scope)),
-    cut_({&scope}, [&sink](const diagram::Terminal* terminal) { return terminal == &sink; }) { }
+  AddConduit::AddConduit(fluir::FullID scope, pt::Conduit conduit) :
+    scope_(std::move(scope)), conduit_(std::move(conduit)) { }
 
-  void AddConduit::redo() {
-    cut_.apply();
-    if (!conduit_) {
-      conduit_ = new diagram::Conduit(id_, &source_, {&sink_}, ModuleScene::of(scope_).context(), &scope_);
-    } else {
-      taken_.release()->setParentItem(&scope_);
-      conduit_->attach();
+  void AddConduit::execute(pt::ParseTree& tree) {
+    auto* block = blockAt(tree, scope_);
+    if (!block) {
+      return;
     }
+    if (block->conduits.contains(conduit_.id)) {
+      throw std::logic_error(fmt::format("AddConduit: id {} is already in use", conduit_.id));
+    }
+    cutConduits_ = cutConduits(
+      *block,
+      [](const pt::Conduit&) { return false; },
+      [this](const pt::Conduit::Output& output) { return std::ranges::contains(conduit_.children, output); });
+    block->conduits.emplace(conduit_.id, conduit_);
   }
 
-  void AddConduit::undo() {
-    conduit_->detach();
-    scope_.scene()->removeItem(conduit_);
-    taken_.reset(conduit_);
-    cut_.restore();
+  void AddConduit::undo(pt::ParseTree& tree) {
+    if (auto* block = blockAt(tree, scope_)) {
+      block->conduits.erase(conduit_.id);
+      restoreConduits(*block, cutConduits_);
+    }
   }
 
 }  // namespace fluir::editor

@@ -22,9 +22,6 @@ namespace fluir::editor::draw {
   /** The grip that resizes the node, if any. */
   std::optional<ResizeAxes> resizePart(const pt::Unary& node);
 
-  /** The operator, over the whole node. */
-  std::vector<FieldLabel> labels(const pt::Unary& node, const Rect& world, const EditorContext::Layout& layout);
-
 }  // namespace fluir::editor::draw
 
 #endif

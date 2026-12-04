@@ -1,0 +1,5 @@
+Function(1): 'main'
+  ConstantSTR(1): "Hello World!"
+  ConstantSTR(2): "This string has
+some newlines
+in it."

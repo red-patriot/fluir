@@ -22,6 +22,7 @@ namespace fluir::diagnostic {
     x(ERROR_UNRECOGNIZED_OPERATOR)                \
     x(ERROR_DUPLICATE_IDS_FOUND)                  \
     x(ERROR_NUMBER_OUT_OF_RANGE)                  \
+    x(ERROR_INVALID_STR_ESCAPE)                   \
     x(ERROR_CIRCULAR_DEPENDENCY)                  \
     x(ERROR_MISSING_DEPENDENCY)                   \
     x(ERROR_TOO_MANY_RETURNS)                     \

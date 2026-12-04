@@ -10,6 +10,7 @@
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
 #include "editor/core/editor_context.hpp"
 #include "editor/core/intelligence.hpp"
+#include "editor/document/module_document.hpp"
 #include "editor/scene/graph_view.hpp"
 #include "editor/scene/module_scene.hpp"
 
@@ -33,7 +34,9 @@ namespace fluir::editor {
 
     const std::optional<std::filesystem::path>& program() const { return program_; }
 
-    QUndoStack& undoStack() { return *undoStack_; }
+    QUndoStack& undoStack() { return doc_.undoStack(); }
+    ModuleDocument& document() { return doc_; }
+    const ModuleDocument& document() const { return doc_; }
 
     /** Saves the module to `program`, adds the .fl extension if it has none. */
     bool saveAs(std::filesystem::path program);
@@ -50,8 +53,8 @@ namespace fluir::editor {
     std::unique_ptr<Ui::modulePage> ui_;
     std::optional<std::filesystem::path> program_;
     Intelligence intelligence_;
-    QUndoStack* undoStack_;
-    ModuleScene* scene_;
+    ModuleDocument doc_;
+    std::unique_ptr<ModuleScene> scene_;
     GraphView* view_;
   };
 

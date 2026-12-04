@@ -1,27 +1,25 @@
 #ifndef FLUIR_EDITOR_COMMANDS_MOVE_PORT_HPP
 #define FLUIR_EDITOR_COMMANDS_MOVE_PORT_HPP
 
-#include <QUndoCommand>
-
-#include "editor/diagram/conditional.hpp"
-#include "editor/view/draw/conditional.hpp"
+#include "compiler/models/id.hpp"
+#include "editor/document/doc_command.hpp"
 
 namespace fluir::editor {
 
-  /** Slides a conditional's port along its wall from `before` to `after`, in grid units. */
-  class MovePort : public QUndoCommand {
+  /** Slides a conditional's port along its wall. */
+  class MovePort : public DocCommand {
    public:
-    MovePort(diagram::Conditional& conditional, draw::PortRef port, int before, int after) :
-      conditional_(conditional), port_(port), before_(before), after_(after) { }
+    MovePort(fluir::FullID conditionalId, fluir::ID innerId, int y);
 
-    void redo() override { conditional_.setPortY(port_, after_); }
-    void undo() override { conditional_.setPortY(port_, before_); }
+    void execute(pt::ParseTree& tree) override;
+    void undo(pt::ParseTree& tree) override;
 
    private:
-    diagram::Conditional& conditional_;
-    draw::PortRef port_;
-    int before_;
-    int after_;
+    void swap(pt::ParseTree& tree);
+
+    fluir::FullID conditionalId_;
+    fluir::ID innerId_;
+    int y_;
   };
 
 }  // namespace fluir::editor

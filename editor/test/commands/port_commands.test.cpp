@@ -1,4 +1,3 @@
-#include <algorithm>
 #include <stdexcept>
 #include <variant>
 
@@ -7,148 +6,189 @@
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
 #include "editor/commands/add_port.hpp"
 #include "editor/commands/delete_port.hpp"
-#include "editor/diagram/conditional.hpp"
-#include "editor/diagram/conduit.hpp"
-#include "editor/diagram/function.hpp"
-#include "editor/diagram/ids.hpp"
-#include "editor/diagram/port.hpp"
-#include "editor/view/draw/conditional.hpp"
+#include "editor/commands/move_port.hpp"
 #include "interaction.hpp"
 
+namespace pt = fluir::pt;
+using fluir::editor::AddPort;
+using fluir::editor::DeletePort;
+using fluir::editor::MovePort;
+
 namespace {
+  const fluir::FullID CONDITIONAL{1, 2};
+  // A missing function, a missing node, a node that is not a conditional, and a function.
+  const std::vector<fluir::FullID> NOT_CONDITIONALS{{99, 2}, {1, 99}, {1, 4}, {1}};
 
-  namespace diagram = fluir::editor::diagram;
-  namespace draw = fluir::editor::draw;
-  namespace pt = fluir::pt;
-  using fluir::editor::AddPort;
-  using fluir::editor::DeletePort;
-  using testutil::Interaction;
-  using testutil::routed;
+  constexpr fluir::ID CONDITION = 1;
+  constexpr fluir::ID FIRST_INPUT = 2;
+  constexpr fluir::ID SECOND_INPUT = 3;
+  constexpr fluir::ID OUTPUT = 4;
 
-  constexpr draw::PortRef kFirstInput{.output = false, .index = 1};
-  constexpr draw::PortRef kSecondInput{.output = false, .index = 2};
-  constexpr draw::PortRef kOutput{.output = true, .index = 0};
+  const pt::BlockPort NEW_PORT{.innerId = 20, .y = 40};
 
   pt::Block& bodyOf(pt::ParseTree& tree) { return std::get<pt::FunctionDecl>(tree.declarations.at(1)).body; }
 
   pt::Conditional& conditionalOf(pt::ParseTree& tree) { return std::get<pt::Conditional>(bodyOf(tree).nodes.at(2)); }
 
-  struct Harness : Interaction {
-    Harness() : Interaction("interaction/ported_conditional.fl") { }
+  /** Executes, undoes and redoes `uut` from `original`, expecting `expected` after each execute. */
+  void expectRoundTrip(fluir::editor::DocCommand& uut, const pt::ParseTree& original, const pt::ParseTree& expected) {
+    pt::ParseTree tree = original;
 
-    diagram::Conditional& conditional() { return find<diagram::Conditional>(2); }
+    uut.execute(tree);
+    EXPECT_EQ(tree, expected) << "execute";
 
-    // Conduit `id` among the function body's children.
-    diagram::Conduit& bodyConduit(fluir::ID id) {
-      for (QGraphicsItem* child : find<diagram::Function>(1).body()->childItems()) {
-        if (auto* conduit = dynamic_cast<diagram::Conduit*>(child); conduit != nullptr && conduit->id() == id) {
-          return *conduit;
-        }
-      }
-      throw std::logic_error("no such conduit");
-    }
+    uut.undo(tree);
+    EXPECT_EQ(tree, original) << "undo";
 
-    void expectPortsInStep() {
-      const draw::Ports& ports = conditional().ports();
-      std::vector<draw::PortRef> refs;
-      for (const diagram::Port* port : conditional().wallPorts()) {
-        refs.push_back(port->ref());
-        EXPECT_EQ(port->outer()->index(), static_cast<int>(port->ref().index));
-        EXPECT_EQ(port->innerId(), draw::portOf(ports, port->ref())->innerId);
-        EXPECT_DOUBLE_EQ(port->sceneBoundingRect().top(),
-                         conditional().sceneBoundingRect().top() + draw::portOf(ports, port->ref())->y * unit());
-      }
-      EXPECT_EQ(refs, draw::portRefs(ports));
-    }
-  };
+    uut.execute(tree);
+    EXPECT_EQ(tree, expected) << "redo";
+  }
 
+  void expectNoOp(fluir::editor::DocCommand& uut, const pt::ParseTree& original) {
+    expectRoundTrip(uut, original, original);
+  }
 }  // namespace
 
-TEST(AddPort, AppendsAnInputWithAFreshInnerIdAtTheWallsMiddleAndUndoRemovesIt) {
-  Harness h;
-  const pt::ParseTree before = h.tree();
-  const int height = h.conditional().location().height;
-  const fluir::editor::Limits<int> limits = draw::portYLimits(height, h.ctx().layout);
-  pt::ParseTree expected = before;
-  conditionalOf(expected).inputs.push_back({.innerId = diagram::nextId(*h.conditional().thenBranch()),
-                                            .y = std::clamp(height / 2, limits.lower, limits.upper)});
+class TestPortCommands : public ::testing::Test {
+ public:
+  const pt::ParseTree original = testutil::loadTree("interaction/ported_conditional.fl");
+  pt::ParseTree expected = original;
+};
 
-  h.stack().push(new AddPort(h.conditional(), false));
+TEST_F(TestPortCommands, AddPortAppendsInput) {
+  conditionalOf(expected).inputs.push_back(NEW_PORT);
+  AddPort uut(CONDITIONAL, false, NEW_PORT);
 
-  EXPECT_EQ(h.tree(), expected);
-  h.expectPortsInStep();
-  h.stack().undo();
-  EXPECT_EQ(h.tree(), before);
-  h.expectPortsInStep();
-  h.stack().redo();
-  EXPECT_EQ(h.tree(), expected);
+  expectRoundTrip(uut, original, expected);
 }
 
-TEST(AddPort, AppendsAnOutputAfterTheExistingOnes) {
-  Harness h;
-  const fluir::ID innerId = diagram::nextId(*h.conditional().thenBranch());
+TEST_F(TestPortCommands, AddPortAppendsOutput) {
+  conditionalOf(expected).outputs.push_back(NEW_PORT);
+  AddPort uut(CONDITIONAL, true, NEW_PORT);
 
-  h.stack().push(new AddPort(h.conditional(), true));
-
-  ASSERT_EQ(h.conditional().ports().outputs.size(), 2U);
-  EXPECT_EQ(h.conditional().ports().outputs.back().innerId, innerId);
-  h.expectPortsInStep();
+  expectRoundTrip(uut, original, expected);
 }
 
-TEST(DeletePort, DeletingAnInputShiftsLaterOuterWiresDownAndDropsItsInnerWires) {
-  Harness h;
-  const pt::ParseTree before = h.tree();
-  pt::ParseTree expected = before;
-  pt::Conditional& conditional = conditionalOf(expected);
-  conditional.inputs.erase(conditional.inputs.begin());
-  conditional.elseScope->conduits.erase(8);
+TEST_F(TestPortCommands, AddPortThrowsOnExistingInnerId) {
+  for (const fluir::ID held : {CONDITION, SECOND_INPUT, OUTPUT}) {
+    for (const bool output : {false, true}) {
+      AddPort uut(CONDITIONAL, output, {.innerId = held, .y = 40});
+      pt::ParseTree tree = original;
+
+      EXPECT_THROW(uut.execute(tree), std::logic_error) << held;
+      EXPECT_EQ(tree, original) << held;
+    }
+  }
+}
+
+TEST_F(TestPortCommands, AddPortIgnoresNonConditional) {
+  for (const fluir::FullID& id : NOT_CONDITIONALS) {
+    AddPort uut(id, false, NEW_PORT);
+
+    expectNoOp(uut, original);
+  }
+}
+
+TEST_F(TestPortCommands, DeleteInputDropsInnerWiresAndShiftsLaterOuterWires) {
+  auto& inputs = conditionalOf(expected).inputs;
+  inputs.erase(inputs.begin());
+  conditionalOf(expected).elseScope->conduits.erase(8);
   bodyOf(expected).conduits.at(6).children.front().index = 1;
+  DeletePort uut(CONDITIONAL, FIRST_INPUT);
 
-  h.stack().push(new DeletePort(h.conditional(), kFirstInput));
-
-  EXPECT_EQ(h.tree(), expected);
-  h.expectPortsInStep();
-  EXPECT_TRUE(routed(h.bodyConduit(6)));
-  h.stack().undo();
-  EXPECT_EQ(h.tree(), before);
-  h.expectPortsInStep();
-  EXPECT_TRUE(routed(h.bodyConduit(6)));
-  h.stack().redo();
-  EXPECT_EQ(h.tree(), expected);
+  expectRoundTrip(uut, original, expected);
 }
 
-TEST(DeletePort, DeletingAWiredInputDropsItsWiresOnBothSides) {
-  Harness h;
-  const pt::ParseTree before = h.tree();
-  pt::ParseTree expected = before;
-  pt::Conditional& conditional = conditionalOf(expected);
-  conditional.inputs.pop_back();
-  conditional.thenScope->conduits.erase(6);
+TEST_F(TestPortCommands, DeleteInputDropsWiresOnBothSides) {
+  conditionalOf(expected).inputs.pop_back();
+  conditionalOf(expected).thenScope->conduits.erase(6);
   bodyOf(expected).conduits.erase(6);
+  DeletePort uut(CONDITIONAL, SECOND_INPUT);
 
-  h.stack().push(new DeletePort(h.conditional(), kSecondInput));
-
-  EXPECT_EQ(h.tree(), expected);
-  h.stack().undo();
-  EXPECT_EQ(h.tree(), before);
+  expectRoundTrip(uut, original, expected);
 }
 
-TEST(DeletePort, DeletingAnOutputDropsItsWiresOutsideAndInBothBranches) {
-  Harness h;
-  const pt::ParseTree before = h.tree();
-  pt::ParseTree expected = before;
-  pt::Conditional& conditional = conditionalOf(expected);
-  conditional.outputs.clear();
-  conditional.thenScope->conduits.erase(7);
-  conditional.elseScope->conduits.erase(8);
+TEST_F(TestPortCommands, DeleteInputKeepsOtherSinks) {
+  pt::ParseTree fanned = original;
+  bodyOf(fanned).conduits.at(6).children = {
+    {.target = 2, .index = 1}, {.target = 2, .index = 2}, {.target = 4, .index = 0}};
+  expected = fanned;
+  auto& inputs = conditionalOf(expected).inputs;
+  inputs.erase(inputs.begin());
+  conditionalOf(expected).elseScope->conduits.erase(8);
+  bodyOf(expected).conduits.at(6).children = {{.target = 2, .index = 1}, {.target = 4, .index = 0}};
+  DeletePort uut(CONDITIONAL, FIRST_INPUT);
+
+  expectRoundTrip(uut, fanned, expected);
+}
+
+TEST_F(TestPortCommands, DeleteOutputDropsWiresOnBothSides) {
+  conditionalOf(expected).outputs.clear();
+  conditionalOf(expected).thenScope->conduits.erase(7);
+  conditionalOf(expected).elseScope->conduits.erase(8);
   bodyOf(expected).conduits.erase(7);
+  DeletePort uut(CONDITIONAL, OUTPUT);
 
-  h.stack().push(new DeletePort(h.conditional(), kOutput));
+  expectRoundTrip(uut, original, expected);
+}
 
-  EXPECT_EQ(h.tree(), expected);
-  h.expectPortsInStep();
-  h.stack().undo();
-  EXPECT_EQ(h.tree(), before);
-  h.expectPortsInStep();
-  EXPECT_TRUE(routed(h.bodyConduit(7)));
+TEST_F(TestPortCommands, DeleteOutputShiftsLaterOuterWires) {
+  pt::ParseTree two = original;
+  conditionalOf(two).outputs.push_back(NEW_PORT);
+  bodyOf(two).conduits.emplace(8,
+                               pt::Conduit{.id = 8, .input = 2, .index = 1, .children = {{.target = 4, .index = 0}}});
+  expected = two;
+  auto& outputs = conditionalOf(expected).outputs;
+  outputs.erase(outputs.begin());
+  conditionalOf(expected).thenScope->conduits.erase(7);
+  conditionalOf(expected).elseScope->conduits.erase(8);
+  bodyOf(expected).conduits.erase(7);
+  bodyOf(expected).conduits.at(8).index = 0;
+  DeletePort uut(CONDITIONAL, OUTPUT);
+
+  expectRoundTrip(uut, two, expected);
+}
+
+TEST_F(TestPortCommands, DeletePortIgnoresCondition) {
+  DeletePort uut(CONDITIONAL, CONDITION);
+
+  expectNoOp(uut, original);
+}
+
+TEST_F(TestPortCommands, DeletePortIgnoresMissing) {
+  DeletePort missingPort(CONDITIONAL, 99);
+  expectNoOp(missingPort, original);
+
+  for (const fluir::FullID& id : NOT_CONDITIONALS) {
+    DeletePort uut(id, FIRST_INPUT);
+
+    expectNoOp(uut, original);
+  }
+}
+
+TEST_F(TestPortCommands, MovePortSetsY) {
+  conditionalOf(expected).condition.y = 41;
+  MovePort condition(CONDITIONAL, CONDITION, 41);
+  expectRoundTrip(condition, original, expected);
+
+  expected = original;
+  conditionalOf(expected).inputs.back().y = 42;
+  MovePort input(CONDITIONAL, SECOND_INPUT, 42);
+  expectRoundTrip(input, original, expected);
+
+  expected = original;
+  conditionalOf(expected).outputs.front().y = 43;
+  MovePort output(CONDITIONAL, OUTPUT, 43);
+  expectRoundTrip(output, original, expected);
+}
+
+TEST_F(TestPortCommands, MovePortIgnoresMissing) {
+  MovePort missingPort(CONDITIONAL, 99, 41);
+  expectNoOp(missingPort, original);
+
+  for (const fluir::FullID& id : NOT_CONDITIONALS) {
+    MovePort uut(id, FIRST_INPUT, 41);
+
+    expectNoOp(uut, original);
+  }
 }

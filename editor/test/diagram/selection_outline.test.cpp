@@ -22,11 +22,11 @@ namespace {
 
 }  // namespace
 
-TEST(SelectionOutline, ShowsOnlyWhileItsNodeIsSelected) {
+TEST(TestSelectionOutline, ShowsOnlyWhileNodeSelected) {
   Interaction h("read/simple_binary_expr.fl");
   auto& first = h.find<diagram::Constant>(2);
   auto& second = h.find<diagram::Constant>(3);
-  const auto& outline = Interaction::part<SelectionOutline>(first);
+  const auto& outline = *Interaction::directChildren<SelectionOutline>(first).at(0);
   EXPECT_FALSE(outline.isVisible());
 
   h.click(h.body(first));
@@ -36,14 +36,14 @@ TEST(SelectionOutline, ShowsOnlyWhileItsNodeIsSelected) {
   EXPECT_FALSE(outline.isVisible());
 }
 
-TEST(SelectionOutline, SurroundsItsNode) {
+TEST(TestSelectionOutline, SurroundsNode) {
   Interaction h("read/simple_binary_expr.fl");
   auto& node = h.find<diagram::Constant>(2);
 
-  EXPECT_TRUE(surrounds(Interaction::part<SelectionOutline>(node), node));
+  EXPECT_TRUE(surrounds(*Interaction::directChildren<SelectionOutline>(node).at(0), node));
 }
 
-TEST(SelectionOutline, FollowsAResize) {
+TEST(TestSelectionOutline, FollowsResize) {
   Interaction h("read/simple_binary_expr.fl");
   auto& node = h.find<diagram::Constant>(2);
   fluir::FlowGraphLocation bigger = node.location();
@@ -52,5 +52,5 @@ TEST(SelectionOutline, FollowsAResize) {
 
   node.setLocation(bigger);
 
-  EXPECT_TRUE(surrounds(Interaction::part<SelectionOutline>(node), node));
+  EXPECT_TRUE(surrounds(*Interaction::directChildren<SelectionOutline>(node).at(0), node));
 }

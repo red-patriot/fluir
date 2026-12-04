@@ -4,7 +4,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <vector>
 
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
 #include "compiler/models/id.hpp"
@@ -38,14 +37,20 @@ namespace fluir::editor::draw {
   /** The size a new function starts at, in grid units. */
   Vec2i defaultSize(const Signature& node);
 
-  /** The name, after the tag in the frame's header band. */
-  std::vector<FieldLabel> labels(const Signature& fn, const Rect& frame, const EditorContext::Layout& layout);
+  /** A parameter's type tag and name regions. */
+  struct ParamLabels {
+    Rect type;
+    Rect name;
+  };
 
-  /** The label of a function parameter or return */
-  std::vector<FieldLabel> labels(const Signature& fn,
-                                 fluir::ID id,
-                                 const Rect& rect,
-                                 const EditorContext::Layout& layout);
+  /** Returns the rect where the name goes. */
+  Rect nameRect(const Signature& fn, const Rect& frame, const EditorContext::Layout& layout);
+
+  /** Returns the rects for the given parameter. */
+  ParamLabels paramLabels(const Signature& fn, fluir::ID id, const Rect& rect, const EditorContext::Layout& layout);
+
+  /** Returns the rect where the return type goes within. */
+  Rect returnTypeRect(const Signature& fn, fluir::ID id, const Rect& rect, const EditorContext::Layout& layout);
 
 }  // namespace fluir::editor::draw
 

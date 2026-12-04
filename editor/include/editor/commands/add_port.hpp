@@ -1,29 +1,24 @@
 #ifndef FLUIR_EDITOR_COMMANDS_ADD_PORT_HPP
 #define FLUIR_EDITOR_COMMANDS_ADD_PORT_HPP
 
-#include <optional>
-#include <QUndoCommand>
-
 #include "compiler/frontend/parse_tree/parse_tree.hpp"
-#include "editor/diagram/conditional.hpp"
-#include "editor/view/draw/conditional.hpp"
+#include "compiler/models/id.hpp"
+#include "editor/document/doc_command.hpp"
 
 namespace fluir::editor {
 
-  /** Adds a port to a conditional at its wall's middle. */
-  class AddPort : public QUndoCommand {
+  /** Appends a port to a conditional's inputs or outputs. */
+  class AddPort : public DocCommand {
    public:
-    AddPort(diagram::Conditional& conditional, bool output);
+    AddPort(fluir::FullID conditionalId, bool output, pt::BlockPort data);
 
-    void redo() override;
-    void undo() override;
+    void execute(pt::ParseTree& tree) override;
+    void undo(pt::ParseTree& tree) override;
 
    private:
-    diagram::Conditional& conditional_;
+    fluir::FullID conditionalId_;
     bool output_;
     pt::BlockPort data_;
-    draw::PortRef ref_;
-    std::optional<diagram::Conditional::RemovedPort> removed_;
   };
 
 }  // namespace fluir::editor

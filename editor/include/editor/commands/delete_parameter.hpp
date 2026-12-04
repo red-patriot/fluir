@@ -1,28 +1,30 @@
 #ifndef FLUIR_EDITOR_COMMANDS_DELETE_PARAMETER_HPP
 #define FLUIR_EDITOR_COMMANDS_DELETE_PARAMETER_HPP
 
+#include <cstddef>
 #include <optional>
-#include <QUndoCommand>
+#include <vector>
 
+#include "compiler/frontend/parse_tree/parse_tree.hpp"
 #include "compiler/models/id.hpp"
-#include "editor/commands/conduit_cut.hpp"
-#include "editor/diagram/function.hpp"
+#include "editor/document/doc_command.hpp"
 
 namespace fluir::editor {
 
-  /** Removes a function's parameter and every conduit from it. */
-  class DeleteParameter : public QUndoCommand {
+  /** Deletes a function parameter. */
+  class DeleteParameter : public DocCommand {
    public:
-    DeleteParameter(diagram::Function& function, fluir::ID id);
+    DeleteParameter(fluir::ID fnId, fluir::ID paramId);
 
-    void redo() override;
-    void undo() override;
+    void execute(pt::ParseTree& tree) override;
+    void undo(pt::ParseTree& tree) override;
 
    private:
-    diagram::Function& function_;
-    fluir::ID id_;
-    ConduitCut cut_;
-    std::optional<diagram::Function::RemovedParameter> removed_;
+    fluir::ID fnId_;
+    fluir::ID paramId_;
+    std::optional<pt::FunctionParameter> removed_;
+    std::ptrdiff_t position_ = 0;          /**< Where the removed parameter was */
+    std::vector<pt::Conduit> cutConduits_; /**< Originals of the conduits touched by this command */
   };
 
 }  // namespace fluir::editor

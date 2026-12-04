@@ -31,9 +31,6 @@ namespace fluir::editor {
     /** The grip that resizes the comment, if any. */
     std::optional<ResizeAxes> resizePart(const pt::Comment& node);
 
-    /** The text, over the body below the header band. */
-    std::vector<FieldLabel> labels(const pt::Comment& node, const Rect& world, const EditorContext::Layout& layout);
-
   }  // namespace draw
 
 }  // namespace fluir::editor

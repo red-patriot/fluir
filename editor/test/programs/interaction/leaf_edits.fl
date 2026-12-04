@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fluir>
+  <header>
+    <version>
+      <major>0</major>
+      <minor>1</minor>
+      <patch>3</patch>
+    </version>
+  </header>
+  <function name="main" id="1" x="0" y="0" z="0" w="140" h="90">
+    <body>
+      <constant id="1" x="2" y="2" z="0" w="20" h="5">
+        <i8>-5</i8>
+      </constant>
+      <constant id="2" x="2" y="10" z="0" w="20" h="5">
+        <f64>2.0</f64>
+      </constant>
+      <constant id="3" x="2" y="18" z="0" w="8" h="5">
+        <bool>false</bool>
+      </constant>
+      <binary id="4" x="28" y="2" z="0" w="8" h="5" operator="+"/>
+      <unary id="5" x="28" y="10" z="0" w="8" h="5" operator="-"/>
+      <call target="add" id="6" x="42" y="2" z="0" w="20" h="15">
+        <return/>
+        <arg name="a"/>
+        <arg name="b"/>
+      </call>
+      <comment id="7" x="2" y="30" z="0" w="25" h="20">hello</comment>
+      <conditional id="8" x="68" y="2" z="0" w="60" h="60">
+        <condition inner="1" y="10"/>
+        <input/>
+        <output/>
+        <then>
+          <constant id="20" x="10" y="15" z="0" w="20" h="5">
+            <f64>5.5</f64>
+          </constant>
+        </then>
+        <else/>
+      </conditional>
+      <constant id="9" x="40" y="50" z="0" w="8" h="15">
+        <str>some text here!</str>
+      </constant>
+    </body>
+  </function>
+</fluir>

@@ -33,6 +33,7 @@ namespace fluir::diagnostic {
       {ERROR_NUMBER_OUT_OF_RANGE,
        "The number was parsed successfully, "
        "but does not fit into the range pf its target type."},
+      {ERROR_INVALID_STR_ESCAPE, "The string literal has an invalid escape sequence."},
       {ERROR_CIRCULAR_DEPENDENCY, "There is a circular dependency between flow graph nodes."},
       {ERROR_MISSING_DEPENDENCY, "There is a missing dependency for a flow graph node."},
       {ERROR_TOO_MANY_RETURNS, "Functions may only return one value."},

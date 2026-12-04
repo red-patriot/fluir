@@ -7,6 +7,7 @@
 #include "compiler/models/id.hpp"
 #include "editor/core/editor_context.hpp"
 #include "editor/core/geometry.hpp"
+#include "editor/diagram/shape/choice.hpp"
 #include "editor/view/draw/function.hpp"
 
 namespace fluir::editor::diagram {
@@ -17,10 +18,13 @@ namespace fluir::editor::diagram {
     Return(const draw::Signature& signature,
            fluir::ID id,
            const Rect& frame,
+           shape::ChoiceHooks type,
            const EditorContext& ctx,
            QGraphicsItem* function);
 
     fluir::ID id() const { return id_; }
+
+    shape::Choice& typeField() const { return *type_; }
 
     /** Moves to `placed`'s top-left, in the function's coordinates. */
     void place(const Rect& placed) { setPos(placed.x, placed.y); }
@@ -36,6 +40,7 @@ namespace fluir::editor::diagram {
     Color color_;
     fluir::ID id_;
     QRectF rect_;
+    shape::Choice* type_;  // Owned through Qt
   };
 
 }  // namespace fluir::editor::diagram

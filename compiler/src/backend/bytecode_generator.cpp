@@ -147,6 +147,8 @@ namespace fluir {
       constant = addConstant(node.u64());
     } else if (type == &types::BOOL()) {
       constant = addConstant(node.boolean());
+    } else if (type == &types::STR()) {
+      constant = addConstant(node.str());
     } else {
       diagnostic::emitInternalError("Unknown constant type encountered.");
     }

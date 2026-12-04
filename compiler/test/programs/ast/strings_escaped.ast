@@ -1,0 +1,4 @@
+Function(1): 'main'
+  ConstantSTR(1): "This	string
+is escaped!
+"

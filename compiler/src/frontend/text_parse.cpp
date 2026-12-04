@@ -102,4 +102,45 @@ namespace fluir::fe {
     }
     return d;
   }
+
+  std::expected<std::string, size_t> parseEscapes(const std::string_view text) {
+    std::string result;
+    result.reserve(text.size());  // Won't be perfect, but will be pretty close and avoids repeated reallocations
+    for (auto i = text.begin(); i != text.end(); ++i) {
+      switch (*i) {
+        case '\\':
+          {
+            ++i;
+            if (i == text.end()) {
+              return std::unexpected{std::distance(text.begin(), i)};
+            }
+            switch (*i) {
+              case '\\':
+                result.push_back('\\');
+                break;
+              case 's':
+                result.push_back(' ');
+                break;
+              case 't':
+                result.push_back('\t');
+                break;
+              case 'n':
+                result.push_back('\n');
+                break;
+              case 'r':
+                result.push_back('\r');
+                break;
+              default:
+                return std::unexpected(std::distance(text.begin(), i));
+            }
+            break;
+          }
+        default:
+          result.push_back(*i);
+          break;
+      }
+    }
+
+    return result;
+  }
 }  // namespace fluir::fe

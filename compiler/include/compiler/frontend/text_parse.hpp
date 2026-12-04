@@ -39,6 +39,11 @@ namespace fluir::fe {
     return static_cast<Out>(number);
   }
 
+  /** Parses the escape sequences into the bytes they represent in the unescaped string.
+   *
+   * \return The escaped string, or the position in the string of an error if there was one
+   */
+  std::expected<std::string, size_t> parseEscapes(std::string_view unescaped);
 }  // namespace fluir::fe
 
 #endif

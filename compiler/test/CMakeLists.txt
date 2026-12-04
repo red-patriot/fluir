@@ -13,6 +13,7 @@ set(FLUIR_FRONTEND_TEST_SOURCES
     detect_syntax_errors.test.cpp
     parser.test.cpp
     frontend/parse_number.test.cpp
+    frontend/string_parse.test.cpp
     frontend/type_checker.test.cpp
     frontend/type_errors.test.cpp
     frontend/type_check_sanity.test.cpp

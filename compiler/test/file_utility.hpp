@@ -13,7 +13,8 @@
 
 namespace fluir::test {
   inline std::string readContents(const std::filesystem::path& file) {
-    std::fstream fin(file);
+    // Binary mode: text mode on Windows silently turns "\r\n" into "\n"
+    std::ifstream fin(file, std::ios::in | std::ios::binary);
     std::stringstream ss;
     ss << fin.rdbuf();
     return ss.str();

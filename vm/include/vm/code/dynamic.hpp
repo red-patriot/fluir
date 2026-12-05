@@ -17,6 +17,12 @@ namespace fluir {
 
   using DynamicSymbols = std::vector<DynamicFunc>;
 
+  /** A sentinal value used as a placeholder for an unloaded dynamic func */
+  inline constexpr DynamicFunc EMPTY_DYNAMIC_FUNC = {
+    .func = nullptr,
+    .arity = 0,
+    .returns = 0,
+  };
 }  // namespace fluir
 
 #endif

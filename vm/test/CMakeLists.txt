@@ -11,6 +11,7 @@ target_sources(
             primitive_ops.test.cpp
             vm.test.cpp
             code/value.test.cpp
+            utility/dynamic_loader.test.cpp
 )
 
 target_include_directories(fluir.vm.test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

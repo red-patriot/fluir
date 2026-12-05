@@ -7,6 +7,13 @@
 namespace fluir {
   using namespace std::string_view_literals;
 
+  namespace stdlib {
+    void print(std::span<const code::Value> in, std::span<code::Value>) {
+      const auto& arg = in.front();
+      std::cout << arg << '\n';
+    }
+  }  // namespace stdlib
+
   NativeFunctionsMap getBuiltins() {
     NativeFunctionsMap builtins{{"print", print}};
     return builtins;

@@ -9,7 +9,7 @@
 namespace fc = fluir::code;
 
 TEST(TestDynamicLoader, LoadsPrintBuiltin) {
-  std::vector<fc::ImportSymbol> imports{fc::ImportSymbol{.name = "stdlib::print"}};
+  std::vector<fc::ImportSymbol> imports{fc::ImportSymbol{.name = "std.print"}};
   fluir::DynamicSymbols actual{1, fluir::EMPTY_DYNAMIC_FUNC};
 
   EXPECT_TRUE(fluir::utility::loadStdLib(imports, actual));

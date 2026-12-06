@@ -110,7 +110,7 @@ TEST(TestVMFunctionCalls, HandlesDynamicCall) {
   fluir::code::ByteCode code{.header = {.entryOffset = 0},
                              .constants = {2_i32},
                              .chunks = {fc::Chunk{.name = "main", .code = {PUSH, 0, DYN_CALL, 0, 0, 0, 0, EXIT}}},
-                             .imports = {{"stdlib::print"}}};
+                             .imports = {{"std.print"}}};
 
   fluir::VirtualMachine uut{};
 

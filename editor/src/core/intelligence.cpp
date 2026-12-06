@@ -63,7 +63,7 @@ namespace fluir::editor {
                                    .outputs = {},
                                    .thenScope = xyz::indirect<pt::Block>{},
                                    .elseScope = xyz::indirect<pt::Block>{}}});
-    out.push_back({"print", callTo("print", {"object"}, false)});
+    out.push_back({"std.print (call)", callTo("std.print", {"object"}, false)});
     for (const pt::Declaration& decl : tree.declarations | std::views::values) {
       if (const auto* fn = std::get_if<pt::FunctionDecl>(&decl)) {
         std::vector<std::string> parameters;
@@ -72,7 +72,7 @@ namespace fluir::editor {
             parameters.push_back(param.name);
           }
         }
-        out.push_back({fn->name + " (fn)", callTo(fn->name, parameters, fn->output && fn->output->ret)});
+        out.push_back({fn->name + " (call)", callTo(fn->name, parameters, fn->output && fn->output->ret)});
       }
     }
     return out;

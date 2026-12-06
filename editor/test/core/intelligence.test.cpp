@@ -176,7 +176,7 @@ TEST(TestIntelligence, BodyOffersCallMatchingEachSignature) {
 }
 
 TEST(TestIntelligence, BodyOffersPrint) {
-  const pt::Call print = callTo(bodyOf(), "print");
+  const pt::Call print = callTo(bodyOf(), "std.print");
 
   EXPECT_EQ(print.arguments.size(), 1U);
   EXPECT_FALSE(print._return);

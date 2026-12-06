@@ -14,7 +14,7 @@ namespace fluir::utility {
    *
    * \return true if all symbols from imports have been loaded, false if there are missing symbols
    */
-  bool loadStdLib(const std::span<code::ImportSymbol>& imports, DynamicSymbols& symbols);
+  bool loadStdLib(std::span<const code::ImportSymbol> imports, DynamicSymbols& symbols);
 }  // namespace fluir::utility
 
 #endif  // FLUIR_DYNAMIC_LOADER_HPP

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "vm/code/byte_code.hpp"
+#include "vm/code/dynamic.hpp"
 #include "vm/code/native_func.hpp"
 #include "vm/machine/call_frame.hpp"
 
@@ -41,6 +42,7 @@ namespace fluir {
     std::unique_ptr<Stack> stack_;
     code::Chunk flStartup_;
     NativeFunctionsMap natives_{};
+    DynamicSymbols dynamicSym_;
 
     /** Initializes the VM state to begin running the bytecode */
     void init();
@@ -71,6 +73,8 @@ namespace fluir {
     std::uint8_t readByte();
     std::uint64_t readQuadWord();
     void initCall(code::Chunk const* callee, code::Value* basePtr);
+
+    bool loadDynamicSymbols();
   };
 
 }  // namespace fluir

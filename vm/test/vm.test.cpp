@@ -851,6 +851,17 @@ TEST(TestVM, HandlesConditionals2) {
   EXPECT_TRUE(uut.viewStack().back().asBool());
 }
 
+TEST(TestVM, FailsIfCannotLoadImportsAtStart) {
+  fc::ByteCode code{.header = {},
+                    .constants = {},
+                    .chunks = {fc::Chunk{.name = "main", .code = {EXIT}}},
+                    .imports = {fc::ImportSymbol{.name = "cannot_be_loaded"}}};
+
+  fluir::VirtualMachine uut;
+
+  EXPECT_EQ(fluir::ExecResult::ERROR, uut.execute(&code));
+}
+
 class TestVmLogicalOps : public ::testing::TestWithParam<tuple<fc::Value, fc::Value, fc::Instruction, bool>> { };
 
 TEST_P(TestVmLogicalOps, Test) {

@@ -103,15 +103,17 @@ TEST(TestVMFunctionCalls, HandlesMainWithReturn) {
 
 void testFunc(fluir::CallFrame& frame) { fluir::setReturn(frame, 42_i32); }
 
-TEST(TestVMFunctionCalls, HandlesNativeCall) {
+TEST(TestVMFunctionCalls, HandlesDynamicCall) {
   using namespace std::string_view_literals;
+  using namespace fc::value_literals;
 
   fluir::code::ByteCode code{.header = {.entryOffset = 0},
-                             .constants = {fc::Value{fluir::createStaticString("test_target")}},
-                             .chunks = {fc::Chunk{.name = "main", .code = {RESERVE, 1, DYN_CALL, 0, 0, 0, 0, EXIT}}}};
+                             .constants = {2_i32},
+                             .chunks = {fc::Chunk{.name = "main", .code = {PUSH, 0, DYN_CALL, 0, 0, 0, 0, EXIT}}},
+                             .imports = {{"stdlib::print"}}};
 
-  fluir::VirtualMachine uut{{{"test_target"sv, testFunc}}};
+  fluir::VirtualMachine uut{};
 
   EXPECT_EQ(fluir::ExecResult::SUCCESS, uut.execute(&code));
-  EXPECT_EQ(42, uut.viewStack().front().asI32());
+  EXPECT_TRUE(uut.viewStack().empty());
 }

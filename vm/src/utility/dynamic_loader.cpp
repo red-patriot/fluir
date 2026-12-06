@@ -6,7 +6,7 @@
 #include "vm/code/builtin.hpp"
 
 namespace fluir::utility {
-  bool loadStdLib(const std::span<code::ImportSymbol>& imports, DynamicSymbols& symbols) {
+  bool loadStdLib(std::span<const code::ImportSymbol> imports, DynamicSymbols& symbols) {
     static const std::unordered_map<std::string_view, DynamicFunc> STDLIB_BUILTINS{
       {"stdlib::print", DynamicFunc{.func = stdlib::print, .arity = 1, .returns = 0}}};
 

@@ -31,7 +31,7 @@
       <constant id="2" x="7" y="16" z="2" w="12" h="5">
         <bool>true</bool>
       </constant>
-      <call target="print" id="4" x="68" y="11" z="2" w="14" h="10">
+      <call target="std.print" id="4" x="68" y="11" z="2" w="14" h="10">
         <arg name="object"/>
       </call>
       <conduit id="7" input="2">

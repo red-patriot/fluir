@@ -1,5 +1,5 @@
 Function(1): 'main'
-  Call(4): 'print'
+  Call(4): 'std.print'
     Arg(1):
       BinaryOp(1): +
         BinaryOp(2): +

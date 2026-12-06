@@ -168,6 +168,7 @@ TEST_P(TestBuiltinFunctions, Test) {
 
   auto actual = uut.getFunctionType(name);
 
+  ASSERT_TRUE(actual);
   EXPECT_EQ(ft::FunctionType::BUILTIN, actual->source());
   EXPECT_EQ(expected, *actual);
 }
@@ -177,5 +178,5 @@ using namespace std::string_literals;
 INSTANTIATE_TEST_SUITE_P(,
                          TestBuiltinFunctions,
                          ::testing::Values(tuple{
-                           "print"s,
+                           "std.print"s,
                            ft::FunctionType{{&ft::MAGIC_ANY_TYPE()}, &ft::EMPTY(), ft::FunctionType::BUILTIN}}));

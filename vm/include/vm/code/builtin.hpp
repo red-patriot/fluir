@@ -10,11 +10,6 @@ namespace fluir {
     void print(std::span<const code::Value> in, std::span<code::Value> out);
   }
 
-  [[nodiscard]] NativeFunctionsMap getBuiltins();
-
-  /** Prints the value on the top of the call frame and pops it*/
-  void print(CallFrame& frame);
-
   std::ostream& operator<<(std::ostream& os, const code::Value& value);
 }  // namespace fluir
 #endif

@@ -37,8 +37,7 @@ int main(int argc, char** argv) {
     return -2;
   }
 
-  // Load the builtin native functions up front
-  fluir::VirtualMachine vm{fluir::getBuiltins()};
+  fluir::VirtualMachine vm{};
   auto result = vm.execute(&bytecode);
   return static_cast<std::underlying_type_t<fluir::ExecResult>>(result);
 }

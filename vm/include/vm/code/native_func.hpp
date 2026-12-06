@@ -9,10 +9,6 @@
 #include "vm/machine/call_frame.hpp"
 
 namespace fluir {
-  typedef void (*NativeFunction)(CallFrame&);
-
-  using NativeFunctionsMap = std::unordered_map<std::string_view, NativeFunction>;
-
   /** A native function that can be called from the fluir VM */
   typedef void (*NativeFunc)(std::span<const code::Value> in, std::span<code::Value> out);
 }  // namespace fluir

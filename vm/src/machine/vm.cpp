@@ -60,8 +60,6 @@ namespace fluir {
     pushStack(utility::narrowU(Op{}(operand), utility::widthof(type)));
   }
 
-  VirtualMachine::VirtualMachine(NativeFunctionsMap natives) : natives_(std::move(natives)) { }
-
   ExecResult VirtualMachine::execute(code::ByteCode const* code) {
     try {
       code_ = code;

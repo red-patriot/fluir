@@ -14,18 +14,6 @@ namespace fluir {
     }
   }  // namespace stdlib
 
-  NativeFunctionsMap getBuiltins() {
-    NativeFunctionsMap builtins{{"print", print}};
-    return builtins;
-  }
-
-  void print(CallFrame& frame) {
-    std::cout << stackTop(frame) << '\n';
-
-    // Clean up this functions frame
-    pop(frame);
-  }
-
   std::ostream& operator<<(std::ostream& os, const code::Value& value) {
     switch (value.type()) {
       case code::PrimitiveType::EMPTY:

@@ -8,7 +8,9 @@
 namespace fluir::utility {
   bool loadStdLib(std::span<const code::ImportSymbol> imports, DynamicSymbols& symbols) {
     static const std::unordered_map<std::string_view, DynamicFunc> STDLIB_BUILTINS{
-      {"std.print", DynamicFunc{.func = stdlib::print, .arity = 1, .returns = 0}}};
+      {"std.print", DynamicFunc{.func = stdlib::print, .arity = 1, .returns = 0}},
+      {"std.strcat", DynamicFunc{.func = stdlib::strcat, .arity = 2, .returns = 1}},
+      {"std.strlen", DynamicFunc{.func = stdlib::strlen, .arity = 1, .returns = 1}}};
 
     auto importsI = imports.begin();
     auto symbolsI = symbols.begin();

@@ -12,6 +12,10 @@ namespace fluir {
       const auto& arg = in.front();
       std::cout << arg << '\n';
     }
+
+    void strcat(std::span<const code::Value>, std::span<code::Value>) { }
+
+    void strlen(std::span<const code::Value>, std::span<code::Value>) { }
   }  // namespace stdlib
 
   std::ostream& operator<<(std::ostream& os, const code::Value& value) {

@@ -89,6 +89,6 @@ namespace fluir::types {
   }
 
   void instantiateBuiltinFunctions(SymbolTable& table) {
-    table.addFunction("print"s, FunctionType{{&MAGIC_ANY_TYPE()}, &EMPTY()});
+    table.addFunction("print"s, FunctionType{{&MAGIC_ANY_TYPE()}, &EMPTY(), FunctionType::BUILTIN});
   }
 }  // namespace fluir::types

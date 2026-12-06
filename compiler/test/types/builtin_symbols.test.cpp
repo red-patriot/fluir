@@ -155,3 +155,27 @@ INSTANTIATE_TEST_SUITE_P(,
                                            tuple{true, &ft::U32(), &ft::U64()},
                                            tuple{true, &ft::U32(), &ft::F64()},
                                            tuple{true, &ft::U64(), &ft::F64()}));
+
+class TestBuiltinFunctions : public ::testing::TestWithParam<tuple<std::string, ft::FunctionType>> {
+ public:
+  fluir::types::SymbolTable uut;
+
+  void SetUp() override { fluir::types::instantiateBuiltinFunctions(uut); }
+};
+
+TEST_P(TestBuiltinFunctions, Test) {
+  const auto& [name, expected] = GetParam();
+
+  auto actual = uut.getFunctionType(name);
+
+  EXPECT_EQ(ft::FunctionType::BUILTIN, actual->source());
+  EXPECT_EQ(expected, *actual);
+}
+
+using namespace std::string_literals;
+
+INSTANTIATE_TEST_SUITE_P(,
+                         TestBuiltinFunctions,
+                         ::testing::Values(tuple{
+                           "print"s,
+                           ft::FunctionType{{&ft::MAGIC_ANY_TYPE()}, &ft::EMPTY(), ft::FunctionType::BUILTIN}}));

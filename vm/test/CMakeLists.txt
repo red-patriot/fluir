@@ -10,6 +10,7 @@ target_sources(
             decoder/inspect.test.cpp
             primitive_ops.test.cpp
             vm.test.cpp
+            code/builtin.test.cpp
             code/value.test.cpp
             utility/dynamic_loader.test.cpp
 )

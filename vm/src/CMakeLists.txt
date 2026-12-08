@@ -15,6 +15,7 @@ target_sources(
             debug.cpp
             code/string.cpp
             code/builtin.cpp
+            utility/dynamic_loader.cpp
 )
 
 turn_up_warnings_on(fluir.libvm)

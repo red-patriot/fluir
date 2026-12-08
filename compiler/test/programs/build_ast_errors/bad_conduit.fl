@@ -12,7 +12,7 @@
       <constant id="1" x="15" y="30" z="1" w="15" h="5">
         <f64>12.5</f64>
       </constant>
-      <call target="print" id="2" x="40" y="25" z="1" w="14" h="10">
+      <call target="std.print" id="2" x="40" y="25" z="1" w="14" h="10">
         <arg name="object" index="0"/>
       </call>
       <conduit id="3" input="1">

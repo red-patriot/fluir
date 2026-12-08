@@ -16,7 +16,7 @@
         <i32>2</i32>
       </constant>
       <binary id="3" x="36" y="10" z="1" w="8" h="5" operator="=="/>
-      <call target="print" id="4" x="62" y="8" z="1" w="14" h="10">
+      <call target="std.print" id="4" x="62" y="8" z="1" w="14" h="10">
         <arg name="object"/>
       </call>
       <binary id="5" x="36" y="18" z="1" w="8" h="5" operator="!="/>
@@ -24,19 +24,19 @@
       <binary id="7" x="36" y="34" z="1" w="8" h="5" operator="&lt;"/>
       <binary id="8" x="36" y="42" z="1" w="8" h="5" operator="&gt;="/>
       <binary id="9" x="36" y="50" z="1" w="8" h="5" operator="&lt;="/>
-      <call target="print" id="18" x="62" y="32" z="1" w="14" h="10">
+      <call target="std.print" id="18" x="62" y="32" z="1" w="14" h="10">
         <arg name="object"/>
       </call>
-      <call target="print" id="19" x="62" y="20" z="1" w="14" h="10">
+      <call target="std.print" id="19" x="62" y="20" z="1" w="14" h="10">
         <arg name="object"/>
       </call>
-      <call target="print" id="20" x="62" y="44" z="1" w="14" h="10">
+      <call target="std.print" id="20" x="62" y="44" z="1" w="14" h="10">
         <arg name="object"/>
       </call>
-      <call target="print" id="21" x="62" y="56" z="1" w="14" h="10">
+      <call target="std.print" id="21" x="62" y="56" z="1" w="14" h="10">
         <arg name="object"/>
       </call>
-      <call target="print" id="22" x="62" y="68" z="1" w="14" h="10">
+      <call target="std.print" id="22" x="62" y="68" z="1" w="14" h="10">
         <arg name="object"/>
       </call>
       <conduit id="10" input="1">

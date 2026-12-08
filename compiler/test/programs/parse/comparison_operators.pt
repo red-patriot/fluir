@@ -17,7 +17,7 @@
             lhs0
             rhs0
         4:
-            Call(print)
+            Call(std.print)
             at(x62, y8, z1, w14, h10)
             in:
                 0: object
@@ -52,27 +52,27 @@
             lhs0
             rhs0
         18:
-            Call(print)
+            Call(std.print)
             at(x62, y32, z1, w14, h10)
             in:
                 0: object
         19:
-            Call(print)
+            Call(std.print)
             at(x62, y20, z1, w14, h10)
             in:
                 0: object
         20:
-            Call(print)
+            Call(std.print)
             at(x62, y44, z1, w14, h10)
             in:
                 0: object
         21:
-            Call(print)
+            Call(std.print)
             at(x62, y56, z1, w14, h10)
             in:
                 0: object
         22:
-            Call(print)
+            Call(std.print)
             at(x62, y68, z1, w14, h10)
             in:
                 0: object

@@ -310,7 +310,7 @@ TEST_F(TestBytecodeGenerator, GeneratesConditionalWithMultipleOutputs) {
 }
 
 TEST_F(TestBytecodeGenerator, GeneratesUpstreamNodesOfConditionalWithMultipleOutputs) {
-  // Constants: 1, true, 7, false, 13, "print"
+  // Constants: 1, true, 7, false, 13
   fc::Chunk expectedChunk{
     .name = "cond",
     .code =
@@ -360,7 +360,7 @@ TEST_F(TestBytecodeGenerator, GeneratesUpstreamNodesOfConditionalWithMultipleOut
         0x0,
         0x0,
         0x0,
-        0x5,
+        0x0,
         fc::Instruction::MULTIPOP,
         0x2,
         fc::Instruction::RETURN,
@@ -371,7 +371,7 @@ TEST_F(TestBytecodeGenerator, GeneratesUpstreamNodesOfConditionalWithMultipleOut
     3,
     "cond",
     call(
-      "print",
+      "std.print",
       deps(unbundle({3, 1},
                     conditional({3, 1},
                                 constant(true, {3, 2}),
@@ -395,7 +395,7 @@ TEST_F(TestBytecodeGenerator, GeneratesUpstreamNodesOfConditionalWithMultipleOut
 }
 
 TEST_F(TestBytecodeGenerator, GeneratesMultipleUpstreamNodesOfConditionalWithMultipleOutputs) {
-  // Constants: 1, true, 7, false, 13, "print"
+  // Constants: 1, true, 7, false, 13
   fc::Chunk expectedChunk{
     .name = "cond",
     .code =
@@ -445,14 +445,14 @@ TEST_F(TestBytecodeGenerator, GeneratesMultipleUpstreamNodesOfConditionalWithMul
         0x0,
         0x0,
         0x0,
-        0x5,
+        0x0,
         fc::Instruction::GET_VAL,
         0x0,
         fc::DYN_CALL,
         0x0,
         0x0,
         0x0,
-        0x5,
+        0x0,
         fc::Instruction::MULTIPOP,
         0x2,
         fc::Instruction::RETURN,
@@ -475,8 +475,8 @@ TEST_F(TestBytecodeGenerator, GeneratesMultipleUpstreamNodesOfConditionalWithMul
                                               constant(false, {3, 0, 4})))),
                            // ELSE
                            output(bundle({3, 1, 2}, deps(constant(13, {3, 1, 19}), constant(true, {3, 1, 21})))))),
-    call("print", deps(unbundle({3, 4}, localRead(1, {3, 4}), 1)), {3, 4}),
-    call("print", deps(unbundle({3, 5}, localRead(1, {3, 5}), 0)), {3, 5}))));
+    call("std.print", deps(unbundle({3, 4}, localRead(1, {3, 4}), 1)), {3, 4}),
+    call("std.print", deps(unbundle({3, 5}, localRead(1, {3, 5}), 0)), {3, 5}))));
 
   EXPECT_BC_HEADER_EQ(expectedHeader(), writer.header);
   ASSERT_EQ(1, writer.chunks.size());
@@ -486,7 +486,7 @@ TEST_F(TestBytecodeGenerator, GeneratesMultipleUpstreamNodesOfConditionalWithMul
 // There was a bug where using multiple outputs with no inputs would produce incorrect output because it saved the
 // incorrect number of slots. This test replicates the bug
 TEST_F(TestBytecodeGenerator, MultiOutputNoInputBug) {
-  // Constants: true, 1, 2, 3, 4, "print"
+  // Constants: true, 1, 2, 3, 4
   fc::Chunk expectedChunk{
     .name = "cond",
     .code =
@@ -529,14 +529,14 @@ TEST_F(TestBytecodeGenerator, MultiOutputNoInputBug) {
         0x0,
         0x0,
         0x0,
-        0x5,
+        0x0,
         fc::Instruction::GET_VAL,
         0x0,
         fc::DYN_CALL,
         0x0,
         0x0,
         0x0,
-        0x5,
+        0x0,
         fc::Instruction::MULTIPOP,
         0x2,
         fc::Instruction::RETURN,
@@ -554,8 +554,8 @@ TEST_F(TestBytecodeGenerator, MultiOutputNoInputBug) {
                                     output(bundle({3, 1, 1}, deps(constant(1, {3, 0, 5}), constant(2, {3, 0, 4})))),
                                     // ELSE
                                     output(bundle({3, 1, 2}, deps(constant(3, {3, 1, 19}), constant(4, {3, 1, 21})))))),
-             call("print", deps(unbundle({3, 4}, localRead(1, {3, 4}), 1)), {3, 4}),
-             call("print", deps(unbundle({3, 5}, localRead(1, {3, 5}), 0)), {3, 5}))));
+             call("std.print", deps(unbundle({3, 4}, localRead(1, {3, 4}), 1)), {3, 4}),
+             call("std.print", deps(unbundle({3, 5}, localRead(1, {3, 5}), 0)), {3, 5}))));
 
   EXPECT_BC_HEADER_EQ(expectedHeader(), writer.header);
   ASSERT_EQ(1, writer.chunks.size());

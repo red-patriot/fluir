@@ -11,7 +11,7 @@ namespace fluir {
     // Literals
     HEX_LITERAL, FLOAT_LITERAL, STR_LITERAL, IDENTIFIER,
     // Sections
-    CHUNK, CODE, CONSTANTS, IN, OUT,
+    CHUNK, CODE, CONSTANTS, IN, OUT, IMPORTS,
     // Data Types
     TYPE_F64,
     TYPE_I8, TYPE_I16, TYPE_I32, TYPE_I64,
@@ -44,6 +44,7 @@ namespace fluir {
     code::ByteCode code_;
 
     void decodeHeader();
+    void decodeImports();
     void decodeChunks();
 
     void constants();
@@ -69,6 +70,8 @@ namespace fluir {
     code::Value decodeFloatConstant();
     code::Value decodeIntConstant(code::PrimitiveType type);
     code::Value decodeStrConstant();
+
+    std::string_view getStrLiteral();
   };
 }  // namespace fluir
 

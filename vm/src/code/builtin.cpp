@@ -7,17 +7,29 @@
 namespace fluir {
   using namespace std::string_view_literals;
 
-  NativeFunctionsMap getBuiltins() {
-    NativeFunctionsMap builtins{{"print", print}};
-    return builtins;
-  }
+  namespace stdlib {
+    void print(std::span<const code::Value> in, std::span<code::Value>) {
+      const auto& arg = in.front();
+      std::cout << arg << '\n';
+    }
 
-  void print(CallFrame& frame) {
-    std::cout << stackTop(frame) << '\n';
+    void strcat(std::span<const code::Value> in, std::span<code::Value> out) {
+      const auto& arg1 = in[0].asStr();
+      const auto& arg2 = in[1].asStr();
+      auto& ret = out[0];
 
-    // Clean up this functions frame
-    pop(frame);
-  }
+      ret = code::Value{String{arg1.size() + arg2.size()}};
+      auto* chars = ret.asStr().chars();
+      std::memcpy(chars, arg1.chars(), arg1.size());
+      std::memcpy(chars + arg1.size(), arg2.chars(), arg2.size());
+    }
+
+    void strlen(std::span<const code::Value> in, std::span<code::Value> out) {
+      const auto& arg = in.front().asStr();
+      auto& ret = out.front();
+      ret = code::Value{arg.size()};
+    }
+  }  // namespace stdlib
 
   std::ostream& operator<<(std::ostream& os, const code::Value& value) {
     switch (value.type()) {

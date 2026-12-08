@@ -90,5 +90,7 @@ namespace fluir::types {
 
   void instantiateBuiltinFunctions(SymbolTable& table) {
     table.addFunction("std.print"s, FunctionType{{&MAGIC_ANY_TYPE()}, &EMPTY(), FunctionType::BUILTIN});
+    table.addFunction("std.strcat"s, FunctionType{{&STR(), &STR()}, &STR(), FunctionType::BUILTIN});
+    table.addFunction("std.strlen"s, FunctionType{{&STR()}, &U64(), FunctionType::BUILTIN});
   }
 }  // namespace fluir::types

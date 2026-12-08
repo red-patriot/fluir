@@ -175,8 +175,10 @@ TEST_P(TestBuiltinFunctions, Test) {
 
 using namespace std::string_literals;
 
-INSTANTIATE_TEST_SUITE_P(,
-                         TestBuiltinFunctions,
-                         ::testing::Values(tuple{
-                           "std.print"s,
-                           ft::FunctionType{{&ft::MAGIC_ANY_TYPE()}, &ft::EMPTY(), ft::FunctionType::BUILTIN}}));
+INSTANTIATE_TEST_SUITE_P(
+  ,
+  TestBuiltinFunctions,
+  ::testing::Values(
+    tuple{"std.print"s, ft::FunctionType{{&ft::MAGIC_ANY_TYPE()}, &ft::EMPTY(), ft::FunctionType::BUILTIN}},
+    tuple{"std.strcat"s, ft::FunctionType{{&ft::STR(), &ft::STR()}, &ft::STR(), ft::FunctionType::BUILTIN}},
+    tuple{"std.strlen"s, ft::FunctionType{{&ft::STR()}, &ft::U64(), ft::FunctionType::BUILTIN}}));

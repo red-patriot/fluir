@@ -1,0 +1,37 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<fluir>
+  <header>
+    <version>
+      <major>0</major>
+      <minor>0</minor>
+      <patch>0</patch>
+    </version>
+  </header>
+  <function name="main" id="1" x="-41" y="-30" z="0" w="116" h="58">
+    <body>
+      <constant id="1" x="31" y="13" z="1" w="17" h="10">
+        <str>hello </str>
+      </constant>
+      <call target="std.print" id="3" x="89" y="15" z="1" w="21" h="10">
+        <arg name="object"/>
+      </call>
+      <call target="std.strcat" id="4" x="58" y="15" z="1" w="14" h="15">
+        <return/>
+        <arg name="first"/>
+        <arg name="second"/>
+      </call>
+      <constant id="5" x="33" y="27" z="1" w="15" h="10">
+        <str>world!</str>
+      </constant>
+      <conduit id="6" input="1">
+        <output target="4" index="0"/>
+      </conduit>
+      <conduit id="7" input="5">
+        <output target="4" index="1"/>
+      </conduit>
+      <conduit id="8" input="4">
+        <output target="3" index="0"/>
+      </conduit>
+    </body>
+  </function>
+</fluir>

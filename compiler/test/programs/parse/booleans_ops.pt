@@ -28,7 +28,7 @@
             !
             lhs0
         15:
-            Call(print)
+            Call(std.print)
             at(x53, y43, z1, w14, h10)
             in:
                 0: object

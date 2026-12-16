@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include <re2/re2.h>
+
 namespace fluir::editor {
 
   namespace {
@@ -10,7 +12,13 @@ namespace fluir::editor {
   }  // namespace
 
   bool isValidIdentifier(std::string_view name) {
-    return !name.empty() && isAlpha(name.front()) && std::ranges::all_of(name, isAlnum);
+    static const RE2 identifierRe{R"([A-Za-z_][A-Za-z0-9_]*)"};
+    return RE2::FullMatch(name, identifierRe);
+  }
+
+  bool isValidQualifiedIdentifier(std::string_view name) {
+    static const RE2 qualifiedIdentifierRe{R"(\.?[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*)"};
+    return RE2::FullMatch(name, qualifiedIdentifierRe);
   }
 
 }  // namespace fluir::editor

@@ -237,19 +237,26 @@ namespace fluir {
       generateDependency(arg);
     }
 
-    if (ctx_.symbolTable.isMagicBuiltin(targetType)) {
-      // Emit special instructions for a builtin
-      auto call_index = addConstant(call.target());
-      emitByte(Instruction::DYN_CALL);
-      emitLongOperand(call_index);
-    } else {
-      // Find the function to execute
-      if (!functionIndices_.contains(call.target())) {
-        diagnostic::emitInternalError(std::format("'{}' is not found to call", call.target()));
-      }
-      const auto index = functionIndices_.at(call.target());
-      emitByte(Instruction::CALL);
-      emitLongOperand(index);
+    switch (targetType->source()) {
+      case types::FunctionType::USER_DEF:
+        {
+          // Find the function to execute
+          if (!functionIndices_.contains(call.target())) {
+            diagnostic::emitInternalError(std::format("'{}' is not found to call", call.target()));
+          }
+          const auto index = functionIndices_.at(call.target());
+          emitByte(Instruction::CALL);
+          emitLongOperand(index);
+        }
+        break;
+      case types::FunctionType::BUILTIN:
+        {
+          // Emit special instructions for a builtin
+          auto call_index = addImport(call.target());
+          emitByte(Instruction::DYN_CALL);
+          emitLongOperand(call_index);
+        }
+        break;
     }
   }
 
@@ -307,6 +314,7 @@ namespace fluir {
       generateDependency(dependency);
     }
   }
+
   void BytecodeGenerator::generate(const ast::Unbundle& unbundle) {
     if (unbundle.child().get().is<ast::LocalRead>()) {
       // Skip local read generation because a Product is already stored in slots,
@@ -346,6 +354,7 @@ namespace fluir {
     emitByte(byte1);
     emitByte(byte2);
   }
+
   void BytecodeGenerator::emitLongOperand(std::uint64_t arg) {
     static constexpr int BYTE_SIZE = 8;
     static constexpr int SHIFT = BYTE_SIZE * 3;
@@ -363,6 +372,7 @@ namespace fluir {
     emitLongOperand(0xffffffff);  // Emit a placeholder for the jump operand
     return jumpIndex;
   }
+
   void BytecodeGenerator::patchJump(size_t jumpIndex, size_t targetIndex) {
     static constexpr int BYTE_SIZE = 8;
     static constexpr int SHIFT = BYTE_SIZE * 3;
@@ -384,6 +394,14 @@ namespace fluir {
     return constants_.size() - 1;
   }
 
+  size_t BytecodeGenerator::addImport(std::string_view importName) {
+    if (auto found = std::ranges::find(imports_, importName); found != imports_.end()) {
+      return std::distance(imports_.begin(), found);
+    }
+    imports_.emplace_back(importName);
+    return imports_.size() - 1;
+  }
+
   void BytecodeGenerator::run() {
     for (const auto& [index, declaration] : std::views::enumerate(graph_.declarations)) {
       // Track the indices of each function to manage calls
@@ -399,6 +417,7 @@ namespace fluir {
     header_.patch = ctx_.version.patch;
 
     writer_.writeHeader(header_);
+    writer_.writeImports(imports_);
     writer_.writeConstants(constants_);
     for (const auto& chunk : chunks_) {
       writer_.writeChunk(chunk);
@@ -567,6 +586,7 @@ namespace fluir {
         break;
     }
   }
+
   void BytecodeGenerator::emitIntOperator(const Operator op, bool unary) {
     switch (op) {
       case Operator::PLUS:
@@ -617,6 +637,7 @@ namespace fluir {
         break;
     }
   }
+
   void BytecodeGenerator::emitUintOperator(const Operator op, bool unary) {
     switch (op) {
       case Operator::PLUS:

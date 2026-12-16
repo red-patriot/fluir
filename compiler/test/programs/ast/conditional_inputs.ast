@@ -9,11 +9,11 @@ Function(1): 'main'
         ConstantF64(6): 0.000000000000000
     Output
     Then
-      Call(4): 'print'
+      Call(4): 'std.print'
         Arg(1):
           LocalRead(2): 2
     Else
-      Call(7): 'print'
+      Call(7): 'std.print'
         Arg(1):
           BinaryOp(6): +
             LocalRead(2): 2

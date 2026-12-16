@@ -17,7 +17,7 @@
           <constant id="2" x="3" y="12" z="3" w="12" h="5">
             <i32>0</i32>
           </constant>
-          <call target="print" id="3" x="21" y="7" z="3" w="14" h="10">
+          <call target="std.print" id="3" x="21" y="7" z="3" w="14" h="10">
             <arg name="object"/>
           </call>
           <conduit id="4" input="2">
@@ -28,7 +28,7 @@
           <constant id="5" x="3" y="13" z="3" w="16" h="5">
             <f64>12.500000</f64>
           </constant>
-          <call target="print" id="6" x="22" y="8" z="3" w="14" h="10">
+          <call target="std.print" id="6" x="22" y="8" z="3" w="14" h="10">
             <arg name="object"/>
           </call>
           <conduit id="7" input="5">

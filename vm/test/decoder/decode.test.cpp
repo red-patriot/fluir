@@ -12,6 +12,7 @@ using namespace fluir::code::value_literals;
 
 TEST(TestDecoder, SelectsInspectAndDecodesCorrectly) {
   std::string source = R"(I0120030000000000000000
+IMPORTS x00
 CONSTANTS x0D
 VF64 0.0 VF64 1.0 VF64 2.0 VF64 3.0
 VF64 4.0 VF64 5.0 VF64 6.0 VF64 7.0
@@ -62,6 +63,7 @@ OUT x0
 
 TEST(TestDecoder, DetectsInvalidFileType) {
   std::string source = R"(C0120030000000000000000
+IMPORTS x00
 CONSTANTS x0D
 VF64 0.0 VF64 1.0 VF64 2.0 VF64 3.0
 VF64 4.0 VF64 5.0 VF64 6.0 VF64 7.0

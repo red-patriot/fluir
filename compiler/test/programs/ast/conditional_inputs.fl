@@ -17,7 +17,7 @@
         </input>
         <output/>
         <then>
-          <call target="print" id="4" x="11" y="12" z="3" w="14" h="10">
+          <call target="std.print" id="4" x="11" y="12" z="3" w="14" h="10">
             <arg name="object"/>
           </call>
           <conduit id="5" input="2">
@@ -26,7 +26,7 @@
         </then>
         <else>
           <binary id="6" x="11" y="22" z="3" w="8" h="5" operator="+"/>
-          <call target="print" id="7" x="23" y="17" z="3" w="14" h="10">
+          <call target="std.print" id="7" x="23" y="17" z="3" w="14" h="10">
             <arg name="object"/>
           </call>
           <conduit id="8" input="6">

@@ -18,7 +18,7 @@
       <binary id="3" x="36" y="21" z="1" w="8" h="5" operator="||"/>
       <binary id="4" x="36" y="34" z="1" w="8" h="5" operator="&amp;&amp;"/>
       <unary id="13" x="36" y="48" z="1" w="8" h="5" operator="!"/>
-      <call target="print" id="15" x="53" y="43" z="1" w="14" h="10">
+      <call target="std.print" id="15" x="53" y="43" z="1" w="14" h="10">
         <arg name="object"/>
       </call>
       <conduit id="5" input="1">

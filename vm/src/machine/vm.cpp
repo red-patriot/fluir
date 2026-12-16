@@ -8,6 +8,7 @@
 
 #include "vm/debug.hpp"
 #include "vm/exceptions.hpp"
+#include "vm/utility/dynamic_loader.hpp"
 #include "vm/utility/narrow_widen.hpp"
 #include "vm/utility/operations.hpp"
 
@@ -59,14 +60,11 @@ namespace fluir {
     pushStack(utility::narrowU(Op{}(operand), utility::widthof(type)));
   }
 
-  VirtualMachine::VirtualMachine(NativeFunctionsMap natives) : natives_(std::move(natives)) { }
-
   ExecResult VirtualMachine::execute(code::ByteCode const* code) {
-    code_ = code;
-    // Reset the internal state
-    init();
-
     try {
+      code_ = code;
+      // Reset the internal state
+      init();
       return run();
     } catch (const DivideByZeroError& e) {
       std::cerr << e.what() << std::endl;
@@ -90,6 +88,10 @@ namespace fluir {
     }
     frames_.reserve(FUNCTION_DEPTH);
     std::ranges::fill(*stack_, code::Value{});
+
+    if (!loadDynamicSymbols()) {
+      throw VirtualMachineError("Cannot load dynamic symbols");
+    }
 
     auto mainIt = std::ranges::find(code_->chunks, "main", &code::Chunk::name);
     if (mainIt == code_->chunks.end()) {
@@ -433,13 +435,18 @@ namespace fluir {
         case DYN_CALL:
           {
             auto calleeIndex = readQuadWord();
-            const auto& val = code_->constants.at(calleeIndex).asStr();
-            std::string_view name{val.chars.get(), val.size};
-            const auto callee = natives_.find(name);
-            if (callee == natives_.end()) {
-              throw VirtualMachineError{std::format("{} NOT FOUND", name)};
+            auto callee = dynamicSym_.at(calleeIndex);
+            const std::span args{currentFrame_->stackEnd - callee.arity, currentFrame_->stackEnd};
+            std::span returns{currentFrame_->stackEnd - (callee.arity + callee.returns),
+                              currentFrame_->stackEnd - callee.arity};
+
+            // TODO: Support calls to dynamic fluir functions as well
+            callee.func(args, returns);
+
+            // Pop the args off the stack
+            for (size_t i = 0; i != callee.arity; ++i) {
+              popStack();
             }
-            callee->second(*currentFrame_);
           }
           break;
         case RETURN:
@@ -513,5 +520,12 @@ namespace fluir {
     ip_ = callee->code.data();
     frames_.emplace_back(std::move(frame));
     currentFrame_ = &frames_.back();
+  }
+
+  bool VirtualMachine::loadDynamicSymbols() {
+    dynamicSym_ = DynamicSymbols{code_->imports.size(), EMPTY_DYNAMIC_FUNC};
+
+    // TODO: Support dynamic symbols from other sources than just the std lib.
+    return utility::loadStdLib(code_->imports, dynamicSym_);
   }
 }  // namespace fluir

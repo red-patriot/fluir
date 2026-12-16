@@ -26,7 +26,7 @@ namespace fluir::editor::diagram {
 
   void Call::addFields() {
     const auto field = [this](shape::LineEditHooks hooks) {
-      hooks.accepts = [](const std::string& text) { return isValidIdentifier(text); };
+      hooks.accepts = [](const std::string& text) { return isValidQualifiedIdentifier(text); };
       hooks.onClick = [this] { selectAlone(); };
       return new shape::LineEdit(std::move(hooks), FieldLook::Text, ctx_, *this);
     };

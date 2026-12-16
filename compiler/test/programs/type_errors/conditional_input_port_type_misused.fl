@@ -31,7 +31,7 @@
       <conduit id="3" input="2"><output target="1" index="0"/></conduit>
       <constant id="6" x="0" y="0" z="3" w="12" h="5"><i32>1</i32></constant>
       <conduit id="7" input="6"><output target="1" index="1"/></conduit>
-      <call target="print" id="8" x="0" y="0" z="3" w="12" h="5"><arg name="object"/></call>
+      <call target="std.print" id="8" x="0" y="0" z="3" w="12" h="5"><arg name="object"/></call>
       <conduit id="9" input="1"><output target="8" index="0"/></conduit>
     </body>
   </function>

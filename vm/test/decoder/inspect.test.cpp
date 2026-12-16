@@ -13,6 +13,7 @@ using namespace fluir::code::value_literals;
 
 TEST(TestInspectDecoder, ParsesSingleFunction) {
   std::string source = R"(I0120030000000000000000
+IMPORTS x0
 CONSTANTS x0D
 VF64 0.0
 VF64 1.0
@@ -81,6 +82,7 @@ OUT x0
 
 TEST(TestInspectDecoder, ParsesFloatInstructions) {
   std::string source = R"(I0120030000000000000000
+IMPORTS x0
 CONSTANTS x00
 CHUNK main
 CODE x08
@@ -117,6 +119,7 @@ OUT x0
 
 TEST(TestInspectDecoder, ParsesIntInstructions) {
   std::string source = R"(I0120030000000000000000
+IMPORTS x0
 CONSTANTS x00
 CHUNK main
 CODE x08
@@ -153,6 +156,7 @@ OUT x0
 
 TEST(TestInspectDecoder, ParsesUintInstructions) {
   std::string source = R"(I0120030000000000000000
+IMPORTS x0
 CONSTANTS x00
 CHUNK main
 CODE x07
@@ -187,6 +191,7 @@ OUT x0
 
 TEST(TestInspectDecoder, ParsesIntConstants) {
   std::string source = R"(I0120030000000000000000
+IMPORTS x0
 CHUNK main
 CODE x00
 IN x0
@@ -215,6 +220,7 @@ VI8  x1
 
 TEST(TestInspectDecoder, ParsesUIntConstants) {
   std::string source = R"(I0120030000000000000000
+IMPORTS x0
 CONSTANTS x04
 VU64 x123
 VU32 x345
@@ -240,6 +246,7 @@ OUT x0
 
 TEST(TestInspectDecoder, ParsesMultipleFunctions) {
   std::string source = R"(I07220A000000000000001A
+IMPORTS x0
 CONSTANTS x0C
 VF64 0.0 VF64 1.0 VF64 2.0 VF64 3.0
 VF64 4.0 VF64 5.0 VF64 6.0 VF64 7.0
@@ -307,6 +314,7 @@ OUT x0
 
 TEST(TestInspectDecoder, DecodesUnaryInstructionsCorrectly) {
   std::string source = R"(I07220A000000000000001A
+IMPORTS x0
 CONSTANTS x3
   VF64 7.654300000000
   VF64 1.234500000000
@@ -349,6 +357,7 @@ CHUNK foo
 
 TEST(TestInspectDecoder, DecodesCastingInstructionsCorrectly) {
   std::string source = R"(I07220A000000000000001A
+IMPORTS x0
 CONSTANTS x3
   VF64 7.654300000000
   VF64 1.234500000000
@@ -404,6 +413,7 @@ CHUNK foo
 
 TEST(TestInspectDecoder, DecodesGetSetValInstructions) {
   std::string source = R"(I07220A000000000000001A
+IMPORTS x0
 CONSTANTS x1
   VF64 7.0
 CHUNK foo
@@ -433,6 +443,7 @@ CHUNK foo
 
 TEST(TestInspectDecoder, DecodesMultipopInstruction) {
   std::string source = R"(I07220A000000000000001A
+IMPORTS x0
 CONSTANTS x1
     VF64 7.0
 CHUNK pops
@@ -460,6 +471,7 @@ CHUNK pops
 
 TEST(TestInspectDecoder, DecodesInOutCountCorrectly) {
   std::string source = R"(I07220A000000000000001A
+IMPORTS x0
 CONSTANTS x1
   VF64 7.0
 CHUNK junk
@@ -483,6 +495,7 @@ CHUNK junk
 
 TEST(TestInspectDecoder, ParsesStringConstant) {
   std::string source = R"(I0120030000000000000000
+IMPORTS x0
 CONSTANTS x03
 VSTR s00000000
 VSTR s00000004okay
@@ -508,6 +521,7 @@ OUT x0
 
 TEST(TestInspectDecoder, ParsesStringConstantWithWhitespace) {
   std::string source = R"(I0120030000000000000000
+IMPORTS x0
 CONSTANTS x02
 VSTR s0000000BHello there
 VSTR s0000001ASome
@@ -534,6 +548,7 @@ OUT x0
 
 TEST(TestInspectDecoder, DecodesEqualityInstruction) {
   std::string source = R"(I07220A000000000000001A
+IMPORTS x0
 CONSTANTS x2
   VF64 1.0
   VF64 2.0
@@ -562,6 +577,7 @@ CHUNK foo
 
 TEST(TestInspectDecoder, DecodesComparisonInstructions) {
   std::string source = R"(I07220A000000000000001A
+IMPORTS x0
 CONSTANTS x2
   VF64 1.0
   VF64 2.0
@@ -608,6 +624,7 @@ CHUNK foo
 
 TEST(TestInspectDecoder, ParsesBoolConstant) {
   std::string source = R"(I0120030000000000000000
+IMPORTS x0
 CONSTANTS x02
 VTRUE
 VFALSE
@@ -630,6 +647,7 @@ OUT x0
 
 TEST(TestInspectDecoder, DecodesJumpInstructions) {
   std::string source = R"(I07220A000000000000001A
+IMPORTS x0
 CONSTANTS x0
 CHUNK foo
   CODE xB
@@ -652,4 +670,26 @@ CHUNK foo
   for (int i = 0; i != expected.chunks.size(); ++i) {
     EXPECT_CHUNK_EQ(expected.chunks.at(i), actual.chunks.at(i));
   }
+}
+
+TEST(TestInspectDecoder, DecodesImportSymbols) {
+  std::string source = R"(I07220A000000000000001A
+IMPORTS x2
+  s0000000Dstdlib::print
+  s0000000Bcustom_func
+CONSTANTS x0
+)";
+  fluir::code::ByteCode expected{.header = {.filetype = 'I', .major = 7, .minor = 34, .patch = 10, .entryOffset = 26},
+                                 .constants = {},
+                                 .chunks = {},
+                                 .imports = {
+                                   {.name = "stdlib::print"},
+                                   {.name = "custom_func"},
+                                 }};
+
+  auto actual = fluir::InspectDecoder{}.decode(source);
+
+  EXPECT_BC_HEADER_EQ(expected.header, actual.header);
+  EXPECT_EQ(expected.chunks.size(), actual.chunks.size());
+  EXPECT_EQ(expected.imports, actual.imports);
 }

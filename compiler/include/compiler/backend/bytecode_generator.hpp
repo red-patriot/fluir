@@ -35,6 +35,7 @@ namespace fluir {
     CodeWriter& writer_;
 
     code::Header header_;
+    be::Imports imports_;
     be::ConstantsArray constants_;
     std::vector<code::Chunk> chunks_;
     code::Chunk* current_{nullptr};
@@ -55,6 +56,7 @@ namespace fluir {
      * jump is executed. */
     void patchJump(size_t jumpIndex, size_t targetIndex);
     size_t addConstant(be::Constant value);
+    size_t addImport(std::string_view importName);
 
     void run();
     /** Generates bytecode for a data flow graph*/

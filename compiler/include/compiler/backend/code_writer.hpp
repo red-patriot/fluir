@@ -6,6 +6,7 @@
 #include "bytecode/code_chunk.hpp"
 #include "bytecode/header.hpp"
 #include "compiler/backend/constant.hpp"
+#include "compiler/backend/imports.hpp"
 
 namespace fluir {
   class CodeWriter {
@@ -14,6 +15,7 @@ namespace fluir {
     virtual ~CodeWriter() = default;
 
     virtual void writeHeader(const code::Header&) = 0;
+    virtual void writeImports(const be::Imports& imports) = 0;
     virtual void writeConstants(const be::ConstantsArray&) = 0;
     virtual void writeChunk(const code::Chunk&) = 0;
 

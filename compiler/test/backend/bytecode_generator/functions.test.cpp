@@ -264,7 +264,7 @@ TEST_F(TestBytecodeGenerator, GeneratesCalleeChunkForFunctionWithParameters) {
 }
 
 TEST_F(TestBytecodeGenerator, GeneratesCodeForBuiltinFunctions) {
-  fluir::be::ConstantsArray expectedConstants{12.5, "print"s};
+  fluir::be::Imports expectedImports{"std.print"s};
   fc::Chunk expectedChunk{.name = "main",
                           .code = {
                             fc::RESERVE,
@@ -275,14 +275,14 @@ TEST_F(TestBytecodeGenerator, GeneratesCodeForBuiltinFunctions) {
                             0x00,
                             0x00,
                             0x00,
-                            0x01,
+                            0x00,
                             fc::Instruction::RETURN,
                           }};
 
-  auto writer = generate(program(function(1, "main", call("print", deps(constant(12.5, {1, 2})), {1, 1}))));
+  auto writer = generate(program(function(1, "main", call("std.print", deps(constant(12.5, {1, 2})), {1, 1}))));
 
   EXPECT_BC_HEADER_EQ(expectedHeader(), writer.header);
-  EXPECT_EQ(writer.constants, expectedConstants);
+  EXPECT_EQ(writer.imports, expectedImports);
   ASSERT_EQ(1, writer.chunks.size());
   EXPECT_CHUNK_EQ(expectedChunk, writer.chunks.front());
 }

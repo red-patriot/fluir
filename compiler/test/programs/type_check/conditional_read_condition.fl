@@ -14,7 +14,7 @@
         <input/>
         <output/>
         <then>
-          <call target="print" id="2" x="14" y="5" z="2" w="14" h="10">
+          <call target="std.print" id="2" x="14" y="5" z="2" w="14" h="10">
             <arg name="object"/>
           </call>
           <conduit id="3" input="1">
@@ -22,7 +22,7 @@
           </conduit>
         </then>
         <else>
-          <call target="print" id="4" x="14" y="3" z="2" w="14" h="10">
+          <call target="std.print" id="4" x="14" y="3" z="2" w="14" h="10">
             <arg name="object"/>
           </call>
           <conduit id="5" input="1">

@@ -26,7 +26,7 @@
       </conditional>
       <constant id="2" x="0" y="0" z="3" w="12" h="5"><bool>true</bool></constant>
       <conduit id="3" input="2"><output target="1" index="0"/></conduit>
-      <call target="print" id="4" x="0" y="0" z="3" w="12" h="5"><arg name="object"/></call>
+      <call target="std.print" id="4" x="0" y="0" z="3" w="12" h="5"><arg name="object"/></call>
       <conduit id="5" input="1"><output target="4" index="0"/></conduit>
     </body>
   </function>

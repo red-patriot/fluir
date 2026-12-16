@@ -12,6 +12,7 @@ namespace fluir {
     using CodeWriter::CodeWriter;
 
     void writeHeader(const code::Header&) override;
+    void writeImports(const be::Imports&) override;
     void writeConstants(const be::ConstantsArray&) override;
     void writeChunk(const code::Chunk&) override;
 

@@ -36,6 +36,14 @@ namespace fluir {
       "I{:0>2X}{:0>2X}{:0>2X}{:0>16X}\n", header.major, header.minor, header.patch, header.entryOffset);
   }
 
+  void InspectWriter::writeImports(const be::Imports& imports) {
+    os_ << formatIndented("IMPORTS x{:X}\n", imports.size());
+    [[maybe_unused]] auto _ = indent();
+    for (const auto& name : imports) {
+      os_ << formatIndented("s{:0>8X}{}\n", name.size(), name);
+    }
+  }
+
   void InspectWriter::writeConstants(const be::ConstantsArray& constants) {
     os_ << fmt::format("CONSTANTS x{:X}\n", constants.size());
     [[maybe_unused]] auto _ = indent();
@@ -95,6 +103,7 @@ namespace fluir {
   void InspectWriter::emitInstruction(uint8_t instruction) {
     os_ << formatIndented("{}\n", instructionNames[instruction]);
   }
+
   void InspectWriter::emitInstructionWithArg(uint8_t instruction, uint8_t arg) {
     os_ << formatIndented("{} x{:X}\n", instructionNames[instruction], arg);
   }
@@ -102,5 +111,4 @@ namespace fluir {
   void InspectWriter::emitLongArg(uint8_t arg0, uint8_t arg1, uint8_t arg2, uint8_t arg3) {
     os_ << formatIndented("x{:X} x{:X} x{:X} x{:X}\n", arg0, arg1, arg2, arg3);
   }
-
 }  // namespace fluir

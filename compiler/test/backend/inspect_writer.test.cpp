@@ -25,6 +25,23 @@ TEST(TestInspectWriter, WriteProgramheader) {
   EXPECT_EQ(expected, actual);
 }
 
+TEST(TestInspectWriter, WritesImportsSection) {
+  std::string expected = R"(IMPORTS x2
+  s0000000Bhello_there
+  s0000000Aother_func
+)";
+
+  fluir::be::Imports imports{"hello_there", "other_func"};
+
+  std::stringstream ss;
+  fluir::InspectWriter uut{ss};
+  uut.writeImports(imports);
+
+  auto actual = ss.str();
+
+  EXPECT_EQ(expected, actual);
+}
+
 TEST(TestInspectWriter, WritesConstantsSection) {
   std::string expected = R"(CONSTANTS x3
   VF64 100.000000000000000

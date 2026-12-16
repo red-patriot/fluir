@@ -12,7 +12,7 @@
       <binary id="1" x="61" y="23" z="1" w="8" h="5" operator="+"/>
       <binary id="2" x="47" y="15" z="1" w="8" h="5" operator="+"/>
       <binary id="3" x="47" y="32" z="1" w="8" h="5" operator="-"/>
-      <call target="print" id="4" x="72" y="18" z="1" w="14" h="10">
+      <call target="std.print" id="4" x="72" y="18" z="1" w="14" h="10">
         <arg name="object"/>
       </call>
       <constant id="8" x="26" y="8" z="1" w="15" h="5">

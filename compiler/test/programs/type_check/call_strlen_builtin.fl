@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<fluir>
+  <header>
+    <version>
+      <major>0</major>
+      <minor>0</minor>
+      <patch>0</patch>
+    </version>
+  </header>
+  <function name="main" id="1" x="-41" y="-30" z="0" w="116" h="58">
+    <body>
+      <constant id="1" x="9" y="9" z="1" w="22" h="10">
+        <str>hello there!</str>
+      </constant>
+      <binary id="2" x="71" y="20" z="1" w="8" h="5" operator="=="/>
+      <call target="std.print" id="3" x="89" y="15" z="1" w="21" h="10">
+        <arg name="object"/>
+      </call>
+      <call target="std.strlen" id="5" x="38" y="6" z="1" w="22" h="10">
+        <return/>
+        <arg name="str"/>
+      </call>
+      <constant id="6" x="42" y="22" z="1" w="15" h="5">
+        <u64>12</u64>
+      </constant>
+      <conduit id="4" input="2">
+        <output target="3" index="0"/>
+      </conduit>
+      <conduit id="7" input="1">
+        <output target="5" index="0"/>
+      </conduit>
+      <conduit id="8" input="6">
+        <output target="2" index="1"/>
+      </conduit>
+      <conduit id="9" input="5">
+        <output target="2" index="0"/>
+      </conduit>
+    </body>
+  </function>
+</fluir>

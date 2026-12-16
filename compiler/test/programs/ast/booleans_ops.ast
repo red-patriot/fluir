@@ -9,7 +9,7 @@ Function(1): 'main'
   BinaryOp(4): &&
     LocalRead(4): 1
     LocalRead(4): 2
-  Call(15): 'print'
+  Call(15): 'std.print'
     Arg(1):
       UnaryOp(13): !
         LocalRead(13): 2

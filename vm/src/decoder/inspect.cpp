@@ -17,6 +17,7 @@ namespace fluir {
     decodeHeader();
     start_ = source_.data();
     current_ = source_.data();
+    decodeImports();
 
     decodeChunks();
 
@@ -45,6 +46,24 @@ namespace fluir {
     source_ = std::string_view{result.ptr, source_.data() + source_.size()};
 
     code_.header = header;
+  }
+
+  void InspectDecoder::decodeImports() {
+    Token nextToken = scanNext();
+    if (nextToken.type != TokenType::IMPORTS) {
+      throw std::runtime_error("Invalid bytecode. Expected token 'IMPORTS'.");
+    }
+    auto rawCount = scanNext();
+    auto count = toUnsignedInteger(rawCount);
+
+    std::vector<code::ImportSymbol> imports;
+    imports.reserve(count);
+    for (size_t i = 0; i != count; ++i) {
+      auto nameView = getStrLiteral();
+      imports.emplace_back(code::ImportSymbol{.name = std::string{nameView}});
+    }
+
+    code_.imports = std::move(imports);
   }
 
   void InspectDecoder::decodeChunks() {
@@ -190,6 +209,7 @@ namespace fluir {
                                       {"CONSTANTS", TokenType::CONSTANTS},
                                       {"IN", TokenType::IN},
                                       {"OUT", TokenType::OUT},
+                                      {"IMPORTS", TokenType::IMPORTS},
 #define FLUIR_INSTRUCTION_BRANCHES(code) {FLUIR_STRINGIFY(FLUIR_CCAT(I, code)), TokenType::FLUIR_CCAT(INST_, code)},
                                       FLUIR_CODE_INSTRUCTIONS(FLUIR_INSTRUCTION_BRANCHES)
 #undef FLUIR_INSTRUCTION_BRANCHES
@@ -325,6 +345,11 @@ namespace fluir {
   }
 
   code::Value InspectDecoder::decodeStrConstant() {
+    auto chars = getStrLiteral();
+    return code::Value{createStaticString(chars)};
+  }
+
+  std::string_view InspectDecoder::getStrLiteral() {
     auto rawConstant = scanNext();
     if (rawConstant.type != TokenType::STR_LITERAL) {
       throw std::runtime_error{"Expected a string constant."};
@@ -340,6 +365,6 @@ namespace fluir {
     auto strEnd = std::next(strBegin, size);
     // Advance current_ to the end
     current_ = &*strEnd;
-    return code::Value{createStaticString(std::string_view{strBegin, strEnd})};
+    return std::string_view{strBegin, strEnd};
   }
 }  // namespace fluir

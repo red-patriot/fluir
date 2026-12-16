@@ -20,10 +20,12 @@ namespace fluir::test {
     TestWriter() : CodeWriter(std::cout) { }
 
     void writeHeader(const fluir::code::Header& in) override { header = in; }
+    void writeImports(const fluir::be::Imports& in) override { imports = in; }
     void writeConstants(const fluir::be::ConstantsArray& in) override { constants = in; }
     void writeChunk(const fluir::code::Chunk& in) override { chunks.push_back(in); }
 
     fluir::code::Header header;
+    fluir::be::Imports imports;
     fluir::be::ConstantsArray constants;
     std::vector<fluir::code::Chunk> chunks;
   };
